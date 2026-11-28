@@ -1,15 +1,17 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import MainLayout from './components/layout/mainlayout'; // Matches your lowercase folder/file name
-import Home from './pages/home';                     // Matches your lowercase file name
+import { Routes, Route } from 'react-router-dom';
+import MainLayout from './components/layout/MainLayout';
+import Home from './pages/home';
+import Courses from './pages/courses';
+import Cart from './pages/cart';
 
 export default function App() {
   return (
-    <Router>
-      <MainLayout>
-        <Routes>
-          <Route path="/" element={<Home />} />
-        </Routes>
-      </MainLayout>
-    </Router>
+    <MainLayout>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/courses" element={<Courses />} />
+        <Route path="/cart" element={<Cart />} />
+      </Routes>
+    </MainLayout>
   );
 }

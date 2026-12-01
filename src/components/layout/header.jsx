@@ -1,106 +1,154 @@
 import { useState } from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { ShoppingCart, Menu, X } from 'lucide-react';
-import Button from '../common/button';
-import sageLogo from '../../assets/sage-logo.jpeg';
 
-export default function Header() {
+export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navLinkClass = ({ isActive }) =>
-    `relative py-1 text-sm font-medium transition-colors ${
-      isActive
-        ? 'text-[#A80D0D] after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-[#A80D0D]'
-        : 'text-gray-700 hover:text-[#A80D0D]'
-    }`;
-
   return (
-    <header className="sticky top-0 z-40 w-full bg-white shadow-sm">
-      {/* Top Announcement Bar - Full Width */}
-      <div className="w-full bg-[#A80D0D] px-6 py-2 text-white">
-        <div className="flex w-full items-center justify-between sm:justify-center sm:gap-6">
-          <p className="text-xs font-medium sm:text-sm">
-            Join others using Sage App
-          </p>
-          <Button variant="white" className="!px-3 !py-1 !text-xs font-semibold">
-            Get App
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Navigation - Full Width */}
-      <div className="flex w-full items-center justify-between px-6 py-4 lg:px-12">
-        {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-3">
-          <img
-            src={sageLogo}
-            alt="SAGE Institute of Business & Management"
-            className="h-10 w-auto object-contain"
-          />
-          <div className="leading-tight">
-            <span className="block text-base font-extrabold tracking-tight text-gray-900">
-              SAGE
-            </span>
-            <span className="block text-[11px] text-gray-500">
-              School Of Business &amp; Management
-            </span>
-          </div>
-        </Link>
-
-        {/* Desktop Nav Links */}
-        <nav className="hidden items-center gap-8 md:flex">
-          <NavLink to="/" className={navLinkClass}>
-            Home
-          </NavLink>
-          <NavLink to="/courses" className={navLinkClass}>
-            Courses
-          </NavLink>
-        </nav>
-
-        {/* Desktop Right Actions */}
-        <div className="hidden items-center gap-4 md:flex">
+    <header className="w-full">
+      {/* Header 1: Top Strip */}
+      <div className="w-full border-b border-red-950/20 bg-[#8A0A0A] px-4 py-2 sm:px-8 lg:px-16">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-end">
           <Link
-            to="/cart"
-            aria-label="Shopping Cart"
-            className="rounded-lg p-2 text-gray-700 hover:bg-gray-100"
+            to="/get-app"
+            className="inline-flex items-center justify-center rounded-md bg-[#A80D0D] px-3.5 py-1.5 text-xs font-bold text-white ring-1 ring-white/25 transition-colors hover:bg-[#6F0707]"
           >
-            <ShoppingCart className="h-5 w-5" />
+            Get App
           </Link>
-          <Button variant="outline">Log in</Button>
-          <Button variant="primary">Get started</Button>
         </div>
-
-        {/* Mobile Menu Toggle */}
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="rounded-lg p-2 text-gray-700 md:hidden"
-          aria-label="Toggle Menu"
-        >
-          {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
       </div>
 
-      {/* Mobile Dropdown */}
-      {mobileMenuOpen && (
-        <div className="border-t border-gray-100 bg-white px-6 py-4 md:hidden">
-          <div className="flex flex-col space-y-3">
-            <NavLink to="/" className="text-sm font-medium text-gray-800">
+      {/* Header 2: Main Red Navigation Bar */}
+      <nav className="w-full bg-[#A80D0D] px-4 py-3 text-white shadow-sm sm:px-8 lg:px-16">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between">
+          {/* Brand Logo + White Text */}
+          <Link to="/" className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#A80D0D] ring-1 ring-white/20">
+              <img
+                src="/sage-logo.jpeg"
+                alt="SAGE Logo"
+                className="h-9 w-9 object-contain"
+              />
+            </div>
+
+            <div className="leading-tight">
+              <p className="text-sm font-extrabold tracking-wide text-white sm:text-base">
+                SAGE
+              </p>
+              <p className="text-[11px] font-medium text-white/90 sm:text-xs">
+                School Of Business &amp; Management
+              </p>
+            </div>
+          </Link>
+
+          {/* Desktop Navigation Links */}
+          <div className="hidden items-center gap-8 text-sm font-semibold md:flex">
+            <NavLink
+              to="/"
+              className={({ isActive }) =>
+                isActive
+                  ? 'border-b-2 border-white pb-0.5 text-white'
+                  : 'text-white/85 transition-colors hover:text-white'
+              }
+            >
               Home
             </NavLink>
-            <NavLink to="/courses" className="text-sm font-medium text-gray-800">
+            <NavLink
+              to="/courses"
+              className={({ isActive }) =>
+                isActive
+                  ? 'border-b-2 border-white pb-0.5 text-white'
+                  : 'text-white/85 transition-colors hover:text-white'
+              }
+            >
               Courses
             </NavLink>
-            <div className="flex gap-3 pt-2">
-              <Button variant="outline" className="w-full">
-                Log in
-              </Button>
-              <Button variant="primary" className="w-full">
-                Get started
-              </Button>
-            </div>
+          </div>
+
+          {/* Desktop Actions + Mobile Hamburger */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            <Link
+              to="/cart"
+              aria-label="Shopping Cart"
+              className="hidden rounded-lg p-2 text-white transition-colors hover:bg-white/10 md:inline-flex"
+            >
+              <ShoppingCart className="h-5 w-5" />
+            </Link>
+
+            <Link
+              to="/login"
+              className="hidden rounded-lg border border-white/80 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#A80D0D] sm:text-sm md:inline-flex"
+            >
+              Log in
+            </Link>
+
+            <Link
+              to="/get-started"
+              className="hidden rounded-lg bg-white px-4 py-2 text-xs font-bold text-[#A80D0D] transition-colors hover:bg-red-50 sm:text-sm md:inline-flex"
+            >
+              Get started
+            </Link>
+
+            {/* Mobile Hamburger Button (White) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle menu"
+              className="inline-flex items-center justify-center rounded-lg p-2 text-white transition-colors hover:bg-white/10 md:hidden"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-6 w-6 text-white" />
+              ) : (
+                <Menu className="h-6 w-6 text-white" />
+              )}
+            </button>
           </div>
         </div>
-      )}
+
+        {/* Mobile Dropdown Menu */}
+        {mobileMenuOpen && (
+          <div className="mt-3 flex flex-col gap-2 border-t border-white/15 pt-3 text-sm font-semibold text-white md:hidden">
+            <Link
+              to="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-lg px-3 py-2 hover:bg-white/10"
+            >
+              Home
+            </Link>
+            <Link
+              to="/courses"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-lg px-3 py-2 hover:bg-white/10"
+            >
+              Courses
+            </Link>
+            <Link
+              to="/cart"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-lg px-3 py-2 hover:bg-white/10"
+            >
+              Cart
+            </Link>
+            <div className="mt-2 flex items-center gap-2 px-3 pb-1">
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 rounded-lg border border-white/80 py-2 text-center text-xs font-bold text-white"
+              >
+                Log in
+              </Link>
+              <Link
+                to="/get-started"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 rounded-lg bg-white py-2 text-center text-xs font-bold text-[#A80D0D]"
+              >
+                Get started
+              </Link>
+            </div>
+          </div>
+        )}
+      </nav>
     </header>
   );
 }

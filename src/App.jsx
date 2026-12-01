@@ -1,5 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
-import MainLayout from './components/layout/MainLayout';
+import MainLayout from './components/layout/mainlayout';
 import Home from './pages/home';
 import Courses from './pages/courses';
 import Cart from './pages/cart';

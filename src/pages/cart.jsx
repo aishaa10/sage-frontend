@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -8,17 +8,32 @@ import {
   BookOpen,
   ShieldCheck,
   Trash2,
+  CheckCircle2,
+  Clock,
+  Infinity as InfinityIcon,
   MessageSquare,
 } from 'lucide-react';
+import { useCart } from '../context/use-cart';
 
 export default function Cart() {
-  // Replace this initial empty array with your cart context/state when connecting courses
-  const [cartItems, setCartItems] = useState([]);
+  const navigate = useNavigate();
+  const { cartItems, removeFromCart, coursePriceTotal } = useCart();
+  const [coupon, setCoupon] = useState('');
 
-  const handleRemoveItem = (id) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== id));
+  const toNumber = (value) => {
+    if (typeof value === 'number') return Number.isNaN(value) ? 0 : value;
+    if (typeof value === 'string') {
+      const parsed = Number(value.replace(/[^0-9.]/g, ''));
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+    return 0;
   };
 
+  const safeSubtotal = toNumber(coursePriceTotal);
+  const savings = 0;
+  const finalTotal = Math.max(0, safeSubtotal - savings);
+
+  const formatNaira = (amount) => `₦${toNumber(amount).toLocaleString('en-NG')}`;
   return (
     <main className="relative min-h-[calc(100vh-116px)] w-full bg-[#F8F9FA]">
       {/* Top Tinted Header Band */}
@@ -98,66 +113,174 @@ export default function Cart() {
           ) : (
             /* Populated Cart Layout */
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-8">
-                {cartItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-col justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-5 sm:flex-row sm:items-center"
-                  >
-                    <div className="flex items-center gap-4">
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        className="h-20 w-28 shrink-0 rounded-xl object-cover"
-                      />
-                      <div>
-                        <span className="text-[11px] font-semibold text-[#A80D0D]">
-                          {item.category}
-                        </span>
-                        <h3 className="text-base font-bold text-gray-900">
-                          {item.title}
-                        </h3>
-                        <p className="text-xs text-gray-500">
-                          By {item.instructor}
-                        </p>
+              <div className="lg:col-span-8">
+                <div className="mb-4 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-extrabold text-gray-900">
+                      {cartItems.length}{' '}
+                      {cartItems.length === 1 ? 'course' : 'courses'} in your
+                      cart
+                    </h2>
+                    <p className="text-xs text-gray-500">Ready when you are.</p>
+                  </div>
+
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    <span>Secure checkout</span>
+                  </span>
+                </div>
+
+                <div className="space-y-4">
+                  {cartItems.map((item) => {
+                    const displayPrice =
+                      typeof item.price === 'number'
+                        ? item.isFree || item.price === 0
+                          ? 'Free'
+                          : formatNaira(item.price)
+                        : item.price || 'Free';
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-start justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-2xs sm:p-5"
+                      >
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            className="h-24 w-36 shrink-0 rounded-xl object-cover"
+                          />
+
+                          <div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                              {item.category}
+                            </span>
+                            <h3 className="mt-0.5 text-base font-extrabold text-gray-900">
+                              {item.title}
+                            </h3>
+                            <p className="text-xs text-gray-500">
+                              {item.instructor}
+                            </p>
+
+                            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-500">
+                              <span className="inline-flex items-center gap-1">
+                                <BookOpen className="h-3.5 w-3.5 text-gray-400" />
+                                Structured lessons
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="h-3.5 w-3.5 text-gray-400" />
+                                {item.duration || '12 Weeks'}
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <InfinityIcon className="h-3.5 w-3.5 text-gray-400" />
+                                Lifetime access
+                              </span>
+                            </div>
+
+                            <p className="mt-2.5 text-sm font-extrabold text-gray-900">
+                              {displayPrice}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.id)}
+                          aria-label={`Remove ${item.title}`}
+                          className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-[#A80D0D]"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <aside className="h-fit overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xs lg:col-span-4">
+                <div className="bg-gradient-to-r from-[#132247] to-[#1E3A8A] px-6 py-5 text-white">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">
+                    ORDER SUMMARY
+                  </p>
+                  <h2 className="mt-1 text-xl font-extrabold">
+                    Complete your enrollment
+                  </h2>
+                  <p className="mt-1 text-xs text-blue-100/85">
+                    Secure payment. Instant access after confirmation.
+                  </p>
+                </div>
+
+                <div className="p-6">
+                  <div className="space-y-3 text-xs sm:text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-gray-500">Course price</span>
+                      <span className="font-bold text-gray-900">
+                        {formatNaira(coursePriceTotal)}
+                      </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 sm:justify-end">
-                      <span className="text-sm font-extrabold text-gray-900">
-                        {item.price}
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-gray-500">
+                        <span>🏷</span>
+                        <span>Course savings</span>
                       </span>
+                      <span className="font-bold text-emerald-600">
+                        -{formatNaira(savings)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 border-t border-gray-100 pt-4">
+                    <label
+                      htmlFor="couponCode"
+                      className="block text-xs font-semibold text-gray-700"
+                    >
+                      Coupon code
+                    </label>
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        id="couponCode"
+                        type="text"
+                        value={coupon}
+                        onChange={(e) => setCoupon(e.target.value)}
+                        placeholder="Enter code"
+                        className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs text-gray-900 placeholder-gray-400 outline-none focus:border-[#132247]"
+                      />
                       <button
                         type="button"
-                        onClick={() => handleRemoveItem(item.id)}
-                        aria-label={`Remove ${item.title}`}
-                        className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-[#A80D0D]"
+                        className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-100"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        Apply
                       </button>
                     </div>
                   </div>
-                ))}
-              </div>
 
-              <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-4">
-                <h2 className="text-base font-extrabold text-gray-900">
-                  Order Summary
-                </h2>
-                <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4 text-sm">
-                  <span className="text-gray-500">
-                    Courses ({cartItems.length})
-                  </span>
-                  <span className="font-extrabold text-gray-900">
-                    ₦75,000
-                  </span>
+                  <div className="mt-5 flex items-baseline justify-between border-t border-gray-100 pt-4">
+                    <span className="text-xs font-medium text-gray-500">
+                      Total
+                    </span>
+                    <span className="text-2xl font-extrabold text-gray-900">
+                      {formatNaira(finalTotal)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => navigate('/login')}
+                    className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#A80D0D] py-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#8A0A0A] sm:text-sm"
+                  >
+                    <span>Proceed to checkout</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+
+                  <div className="mt-4 flex items-start gap-2 rounded-xl bg-gray-50 p-3 text-[11px] text-gray-500">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>
+                      Your payment is processed securely. We never store your
+                      card details on SAGE.
+                    </span>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  className="mt-6 w-full rounded-lg bg-[#A80D0D] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#8A0A0A]"
-                >
-                  Proceed to checkout
-                </button>
               </aside>
             </div>
           )}

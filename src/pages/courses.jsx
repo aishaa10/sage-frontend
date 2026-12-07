@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Award,
   MonitorPlay,
@@ -19,6 +18,8 @@ import {
   Clock,
   ShieldCheck,
 } from 'lucide-react';
+import { ALL_COURSES } from '../data/courses';
+import { useCart } from '../context/use-cart';
 
 const courseCategories = [
   'Business',
@@ -30,129 +31,20 @@ const courseCategories = [
   'UI/UX Design',
 ];
 
-const allCourses = [
-  {
-    id: 1,
-    title: 'Fullstack Development',
-    instructor: 'Chimezie',
-    category: 'Fullstack Development',
-    level: 'Advanced',
-    rating: null,
-    reviewCount: 0,
-    duration: '12 Weeks',
-    price: '₦75,000',
-    isFree: false,
-    image:
-      'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 2,
-    title: 'Financial Analyst Course 2026',
-    instructor: 'Chimezie',
-    category: 'Business',
-    level: 'Beginner',
-    rating: null,
-    reviewCount: 0,
-    duration: '12 Weeks',
-    price: 'Free',
-    isFree: true,
-    image:
-      'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 3,
-    title: 'Business Analysis',
-    instructor: 'Pyabia',
-    category: 'Business',
-    level: 'Beginner',
-    rating: null,
-    reviewCount: 0,
-    duration: '12 Weeks',
-    price: '₦85,000',
-    isFree: false,
-    image:
-      'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 4,
-    title: 'Cloud Engineering',
-    instructor: 'Pyabia',
-    category: 'Cloud Computing',
-    level: 'All Levels',
-    rating: null,
-    reviewCount: 0,
-    duration: '12 Weeks',
-    price: '₦85,000',
-    isFree: false,
-    image:
-      'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 5,
-    title: 'Product Design Fundamentals',
-    instructor: 'Pyabia',
-    category: 'UI/UX Design',
-    level: 'Intermediate',
-    rating: '2.0',
-    reviewCount: 1,
-    duration: '12 Weeks',
-    price: '₦75,000',
-    isFree: false,
-    image:
-      'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 6,
-    title: 'Cybersecurity Fundamentals',
-    instructor: 'Bright',
-    category: 'Cybersecurity',
-    level: 'Intermediate',
-    rating: '5.0',
-    reviewCount: 1,
-    duration: '12 Weeks',
-    price: '₦80,000',
-    isFree: false,
-    image:
-      'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 7,
-    title: 'Frontend Web Development',
-    instructor: 'Bright',
-    category: 'Frontend Development',
-    level: 'All Levels',
-    rating: null,
-    reviewCount: 0,
-    duration: '12 Weeks',
-    price: '₦75,000',
-    isFree: false,
-    image:
-      'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 8,
-    title: 'Data Analysis with Python',
-    instructor: 'Bright',
-    category: 'Data Analysis & Analytics',
-    level: 'Intermediate',
-    rating: null,
-    reviewCount: 0,
-    duration: '12 Weeks',
-    price: '₦150,000',
-    isFree: false,
-    image:
-      'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
-  },
-];
-
 export default function Courses() {
+  const navigate = useNavigate();
+  const { addToCart, isInCart } = useCart();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [viewMode, setViewMode] = useState('grid');
 
-  const filteredCourses = allCourses.filter((course) => {
+  const formatNaira = (amount) => `₦${Number(amount || 0).toLocaleString('en-NG')}`;
+
+  const filteredCourses = ALL_COURSES.filter((course) => {
     const matchesCategory =
-      selectedCategory === 'All' || course.category === selectedCategory;
+      selectedCategory === 'All' ||
+      course.category.toLowerCase() === selectedCategory.toLowerCase();
 
     const query = searchQuery.trim().toLowerCase();
     const matchesSearch =
@@ -302,7 +194,7 @@ export default function Courses() {
             </div>
             <div>
               <p className="text-base font-extrabold text-gray-900">
-                {allCourses.length}
+                {ALL_COURSES.length}
               </p>
               <p className="text-xs text-gray-500">Published courses</p>
             </div>
@@ -409,18 +301,13 @@ export default function Courses() {
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory('Fullstack Development');
-                    const el = document.getElementById('course-catalogue');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }}
+                <Link
+                  to="/courses/fullstack-development"
                   className="inline-flex items-center gap-2 rounded-lg bg-[#A80D0D] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A] sm:text-sm"
                 >
                   <span>View featured course</span>
                   <ArrowRight className="h-4 w-4" />
-                </button>
+                </Link>
 
                 <button
                   type="button"
@@ -493,7 +380,7 @@ export default function Courses() {
                 </strong>{' '}
                 of{' '}
                 <strong className="font-bold text-gray-800">
-                  {allCourses.length}
+                  {ALL_COURSES.length}
                 </strong>
               </span>
 
@@ -554,94 +441,117 @@ export default function Courses() {
                   : 'mt-8 flex flex-col gap-4'
               }
             >
-              {filteredCourses.map((course) => (
-                <article
-                  key={course.id}
-                  className={`overflow-hidden rounded-2xl border border-gray-200 bg-white transition-shadow hover:shadow-md ${
-                    viewMode === 'list'
-                      ? 'flex flex-col sm:flex-row sm:items-center'
-                      : 'flex flex-col'
-                  }`}
-                >
-                  {/* Thumbnail */}
-                  <div
-                    className={`relative shrink-0 overflow-hidden bg-slate-900 ${
+              {filteredCourses.map((course) => {
+                const inCart = isInCart(course.id);
+
+                return (
+                  <article
+                    key={course.id}
+                    className={`overflow-hidden rounded-2xl border border-gray-200 bg-white transition-shadow hover:shadow-md ${
                       viewMode === 'list'
-                        ? 'h-44 w-full sm:h-36 sm:w-60'
-                        : 'h-44 w-full'
+                        ? 'flex flex-col sm:flex-row sm:items-center'
+                        : 'flex flex-col'
                     }`}
                   >
-                    <img
-                      src={course.image}
-                      alt={course.title}
-                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                    />
-                  </div>
+                    {/* Thumbnail */}
+                    <div
+                      className={`relative shrink-0 overflow-hidden bg-slate-900 ${
+                        viewMode === 'list'
+                          ? 'h-44 w-full sm:h-36 sm:w-60'
+                          : 'h-44 w-full'
+                      }`}
+                    >
+                      <img
+                        src={course.image}
+                        alt={course.title}
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                    </div>
 
-                  {/* Card Body */}
-                  <div className="flex flex-1 flex-col justify-between p-4">
-                    <div>
-                      {/* Category & Difficulty Level */}
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="font-semibold text-[#A80D0D]">
-                          {course.category}
-                        </span>
-                        <span className="text-[11px] font-medium text-gray-400">
-                          {course.level}
-                        </span>
-                      </div>
-
-                      {/* Title */}
-                      <h3 className="mt-2 line-clamp-1 text-base font-bold text-gray-900">
-                        {course.title}
-                      </h3>
-
-                      {/* Instructor */}
-                      <p className="mt-1.5 text-xs text-gray-500">
-                        By {course.instructor}
-                      </p>
-
-                      {/* Rating + Duration */}
-                      <div className="mt-2.5 flex items-center gap-3 text-xs text-gray-400">
-                        {course.rating ? (
-                          <span className="inline-flex items-center gap-1 font-medium text-amber-500">
-                            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                            <span>
-                              {course.rating} ({course.reviewCount})
-                            </span>
+                    {/* Card Body */}
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        {/* Category & Difficulty Level */}
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-semibold text-[#A80D0D]">
+                            {course.category}
                           </span>
-                        ) : (
-                          <span>Not rated yet</span>
-                        )}
+                          {course.level && (
+                            <span className="text-[11px] font-medium text-gray-400">
+                              {course.level}
+                            </span>
+                          )}
+                        </div>
 
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5" />
-                          <span>{course.duration}</span>
+                        {/* Title */}
+                        <h3 className="mt-2 line-clamp-1 text-base font-bold text-gray-900">
+                          {course.title}
+                        </h3>
+
+                        {/* Instructor */}
+                        <p className="mt-1.5 text-xs text-gray-500">
+                          By {course.instructor}
+                        </p>
+
+                        {/* Rating + Duration */}
+                        <div className="mt-2.5 flex items-center gap-3 text-xs text-gray-400">
+                          {course.rating ? (
+                            <span className="inline-flex items-center gap-1 font-medium text-amber-500">
+                              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                              <span>
+                                {course.rating} ({course.reviewCount || 1})
+                              </span>
+                            </span>
+                          ) : (
+                            <span>Not rated yet</span>
+                          )}
+
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5" />
+                            <span>{course.duration || '12 Weeks'}</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Price & Action CTA */}
+                      <div className="mt-5 flex items-center justify-between pt-1">
+                        <span
+                          className={`text-sm font-extrabold ${
+                            course.isFree ? 'text-emerald-600' : 'text-gray-900'
+                          }`}
+                        >
+                          {course.isFree ? 'Free' : formatNaira(course.price)}
                         </span>
+
+                        {course.isFree ? (
+                          <Link
+                            to="/login"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#A80D0D] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A]"
+                          >
+                            <span>Enroll for free</span>
+                          </Link>
+                        ) : inCart ? (
+                          <button
+                            type="button"
+                            onClick={() => navigate('/cart')}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-bold text-gray-900 transition-colors hover:bg-gray-50"
+                          >
+                            <span>View cart</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => addToCart(course)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-bold text-gray-900 transition-colors hover:border-[#A80D0D] hover:text-[#A80D0D]"
+                          >
+                            <span>Add to cart</span>
+                          </button>
+                        )}
                       </div>
                     </div>
-
-                    {/* Price & View Course CTA */}
-                    <div className="mt-5 flex items-center justify-between pt-1">
-                      <span
-                        className={`text-sm font-extrabold ${
-                          course.isFree ? 'text-emerald-600' : 'text-gray-900'
-                        }`}
-                      >
-                        {course.price}
-                      </span>
-
-                      <Link
-                        to={`/courses/${course.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#A80D0D] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A]"
-                      >
-                        <span>View course</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>

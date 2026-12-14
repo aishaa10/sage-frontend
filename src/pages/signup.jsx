@@ -1,0 +1,220 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, User, Mail, Lock, Eye, EyeOff, Check } from 'lucide-react';
+
+export default function Signup() {
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!agreed) return;
+    // Connect to your registration API endpoint here
+  };
+
+  return (
+    <div className="flex min-h-screen w-full flex-col justify-between bg-gradient-to-br from-[#F8F9FB] via-[#F7F8FC] to-[#F1F5FB] px-6 py-6 sm:px-10 lg:px-16">
+      {/* Minimal Top Brand Header */}
+      <header className="mx-auto w-full max-w-[1280px]">
+        <Link
+          to="/"
+          className="inline-block text-sm font-extrabold tracking-wide text-[#A80D0D]"
+        >
+          SAGE LMS
+        </Link>
+      </header>
+
+      {/* Center Split Card */}
+      <main className="mx-auto my-8 w-full max-w-[1000px]">
+        <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-[0_12px_40px_-15px_rgba(15,23,42,0.08)] md:grid-cols-12">
+          {/* Left Form Column */}
+          <div className="p-7 sm:p-10 lg:p-12 md:col-span-6">
+            {/* Back Arrow */}
+            <Link
+              to="/"
+              aria-label="Back to home"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+
+            {/* Badge */}
+            <div className="mt-5">
+              <span className="inline-block rounded-md bg-blue-50/80 px-2.5 py-1 text-[11px] font-semibold text-[#132247]">
+                Get started
+              </span>
+            </div>
+
+            {/* Heading & Subtitle */}
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-[28px]">
+              Create Your Account
+            </h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-gray-500 sm:text-sm">
+              Join SAGE and start building your skills with practical,
+              expert-led courses.
+            </p>
+
+            {/* Registration Form */}
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              {/* Full Name Field */}
+              <div>
+                <label
+                  htmlFor="fullName"
+                  className="block text-xs font-semibold text-gray-800"
+                >
+                  Full name
+                </label>
+                <div className="relative mt-2">
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input
+                    id="fullName"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-[#A80D0D] focus:ring-2 focus:ring-red-100"
+                  />
+                </div>
+              </div>
+
+              {/* Email Field */}
+              <div>
+                <label
+                  htmlFor="email"
+                  className="block text-xs font-semibold text-gray-800"
+                >
+                  Email address
+                </label>
+                <div className="relative mt-2">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-[#A80D0D] focus:ring-2 focus:ring-red-100"
+                  />
+                </div>
+              </div>
+
+              {/* Password Field */}
+              <div>
+                <label
+                  htmlFor="password"
+                  className="block text-xs font-semibold text-gray-800"
+                >
+                  Password
+                </label>
+                <div className="relative mt-2">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Create a strong password"
+                    className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-10 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-[#A80D0D] focus:ring-2 focus:ring-red-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Terms & Conditions Box */}
+              <div className="rounded-xl border border-gray-100 bg-gray-50/70 p-3.5">
+                <label className="flex cursor-pointer items-start gap-3">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={agreed}
+                    onClick={() => setAgreed((prev) => !prev)}
+                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                      agreed
+                        ? 'border-[#A80D0D] bg-[#A80D0D] text-white'
+                        : 'border-gray-300 bg-white'
+                    }`}
+                  >
+                    {agreed && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                  </button>
+                  <span className="text-[11px] leading-relaxed text-gray-500">
+                    I agree with{' '}
+                    <Link
+                      to="/terms"
+                      className="font-bold text-[#132247] hover:underline"
+                    >
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and understand that my account will be subject to the SAGE
+                    LMS policies.
+                  </span>
+                </label>
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={!agreed}
+                className="mt-2 w-full rounded-xl bg-[#A80D0D] py-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#8A0A0A] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+              >
+                Create Account
+              </button>
+            </form>
+
+            {/* Footer Link */}
+            <p className="mt-7 text-center text-xs text-gray-500">
+              Already have an account?{' '}
+              <Link
+                to="/login"
+                className="font-bold text-[#132247] transition-colors hover:text-[#A80D0D]"
+              >
+                Log in
+              </Link>
+            </p>
+          </div>
+
+          {/* Right Feature Image Column */}
+          <div className="relative hidden min-h-[560px] bg-gray-200 md:col-span-6 md:block">
+            <img
+              src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=900&q=80"
+              alt="Student learning on laptop"
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+            <div className="absolute bottom-8 left-8 right-8 text-white">
+              <h2 className="text-xl font-extrabold tracking-tight">
+                Join the community
+              </h2>
+              <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-gray-200">
+                Thousands of learners building their future with SAGE.
+              </p>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Minimal Bottom Copyright */}
+      <footer className="mx-auto w-full max-w-[1280px] text-center">
+        <p className="text-[11px] text-gray-400">
+          © 2026 SAGE LMS. All rights reserved.
+        </p>
+      </footer>
+    </div>
+  );
+}

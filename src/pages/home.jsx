@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Sparkles,
   ArrowRight,
@@ -85,7 +86,9 @@ const popularCourses = [
     instructor: 'Chimezie',
     category: 'Business',
     price: 'Free',
+    numericPrice: 0,
     isFree: true,
+    duration: '12 Weeks',
     image:
       'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=800&q=80',
   },
@@ -95,7 +98,9 @@ const popularCourses = [
     instructor: 'Pyabia',
     category: 'Business',
     price: '₦85,000',
+    numericPrice: 85000,
     isFree: false,
+    duration: '12 Weeks',
     image:
       'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80',
   },
@@ -105,7 +110,9 @@ const popularCourses = [
     instructor: 'Pyabia',
     category: 'Cloud Computing',
     price: '₦85,000',
+    numericPrice: 85000,
     isFree: false,
+    duration: '12 Weeks',
     image:
       'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80',
   },
@@ -115,7 +122,9 @@ const popularCourses = [
     instructor: 'Chimezie',
     category: 'Fullstack Development',
     price: '₦75,000',
+    numericPrice: 75000,
     isFree: false,
+    duration: '12 Weeks',
     image:
       'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80',
   },
@@ -127,7 +136,9 @@ const popularCourses = [
     rating: '2.0',
     reviews: '1 rating',
     price: '₦75,000',
+    numericPrice: 75000,
     isFree: false,
+    duration: '10 Weeks',
     image:
       'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=800&q=80',
   },
@@ -139,7 +150,9 @@ const popularCourses = [
     rating: '5.0',
     reviews: '1 rating',
     price: '₦80,000',
+    numericPrice: 80000,
     isFree: false,
+    duration: '12 Weeks',
     image:
       'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=80',
   },
@@ -149,7 +162,9 @@ const popularCourses = [
     instructor: 'Bright',
     category: 'Frontend Development',
     price: '₦75,000',
+    numericPrice: 75000,
     isFree: false,
+    duration: '10 Weeks',
     image:
       'https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=800&q=80',
   },
@@ -159,7 +174,9 @@ const popularCourses = [
     instructor: 'Bright',
     category: 'Data Analysis & Analytics',
     price: '₦150,000',
+    numericPrice: 150000,
     isFree: false,
+    duration: '12 Weeks',
     image:
       'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
   },
@@ -202,17 +219,25 @@ export default function Home() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Button variant="primary" icon={ArrowRight} className="px-6 py-3">
-                Get Started
-              </Button>
-              <Button
-                variant="outline"
-                icon={PlayCircle}
-                iconPosition="left"
-                className="px-6 py-3"
-              >
-                Explore Courses
-              </Button>
+              <Link to="/get-started">
+                <Button
+                  variant="primary"
+                  icon={ArrowRight}
+                  className="px-6 py-3"
+                >
+                  Get Started
+                </Button>
+              </Link>
+              <Link to="/courses">
+                <Button
+                  variant="outline"
+                  icon={PlayCircle}
+                  iconPosition="left"
+                  className="px-6 py-3"
+                >
+                  Explore Courses
+                </Button>
+              </Link>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-6 text-xs font-medium text-gray-500">
@@ -373,13 +398,15 @@ export default function Home() {
             </ul>
 
             <div className="mt-6">
-              <Button
-                variant="primary"
-                icon={ArrowRight}
-                className="px-5 py-2.5 text-sm"
-              >
-                Start Learning
-              </Button>
+              <Link to="/get-started">
+                <Button
+                  variant="primary"
+                  icon={ArrowRight}
+                  className="px-5 py-2.5 text-sm"
+                >
+                  Start Learning
+                </Button>
+              </Link>
             </div>
           </div>
 
@@ -418,13 +445,15 @@ export default function Home() {
               </div>
 
               <div className="mt-8">
-                <Button
-                  variant="primary"
-                  icon={ArrowRight}
-                  className="px-5 py-2.5 text-sm"
-                >
-                  Explore Courses
-                </Button>
+                <Link to="/courses">
+                  <Button
+                    variant="primary"
+                    icon={ArrowRight}
+                    className="px-5 py-2.5 text-sm"
+                  >
+                    Explore Courses
+                  </Button>
+                </Link>
               </div>
             </div>
           </div>
@@ -493,20 +522,20 @@ export default function Home() {
 
             {/* CTA Buttons */}
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5">
-              <button
-                type="button"
+              <Link
+                to="/get-started"
                 className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-[#991B1B] shadow-sm transition-colors hover:bg-red-50"
               >
                 <span>Create Free Account</span>
                 <ArrowRight className="h-4 w-4" />
-              </button>
+              </Link>
 
-              <button
-                type="button"
+              <Link
+                to="/courses"
                 className="inline-flex items-center justify-center rounded-lg border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
               >
                 Browse Courses
-              </button>
+              </Link>
             </div>
           </div>
         </div>

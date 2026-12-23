@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ALL_COURSES } from '../data/courses';
 import { CartContext } from './use-cart';
 
+
 function parseCoursePrice(course) {
   if (!course || course.isFree) return 0;
 
@@ -25,6 +26,27 @@ function parseCoursePrice(course) {
 }
 
 export function CartProvider({ children }) {
+  const [enrolledCourseIds, setEnrolledCourseIds] = useState(() => {
+  try {
+    const saved = localStorage.getItem('sage_enrolled_courses');
+    return saved ? JSON.parse(saved) : [];
+  } catch {
+    return [];
+  }
+});
+
+const enrollCourse = (course) => {
+  const id = course?.id ?? course?.courseId ?? course;
+  if (!id) return;
+  setEnrolledCourseIds((prev) => {
+    if (prev.includes(id)) return prev;
+    const next = [...prev, id];
+    localStorage.setItem('sage_enrolled_courses', JSON.stringify(next));
+    return next;
+  });
+};
+
+const isEnrolled = (id) => enrolledCourseIds.includes(id);
   const [cartItems, setCartItems] = useState([]);
 
   const addToCart = (course) => {
@@ -60,6 +82,8 @@ export function CartProvider({ children }) {
         removeFromCart,
         isInCart,
         coursePriceTotal,
+        enrollCourse,
+        isEnrolled,
       }}
     >
       {children}

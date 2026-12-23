@@ -218,13 +218,18 @@ export function CoursePlayerTab({
           {subTab === "lesson" && (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               {/* Video / Media Stage */}
-              <div className="flex aspect-video w-full flex-col items-center justify-center bg-[#070B14] p-6 text-center text-white">
-                <PlayCircle className="h-12 w-12 text-[#c8232c]" />
-                <p className="mt-3 text-sm font-semibold">{activeLesson.title}</p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Lesson media stream ready for backend / video source wiring
-                </p>
-              </div>
+              <div className="relative aspect-video w-full overflow-hidden bg-[#070B14]">
+  <iframe
+    title={activeLesson.title}
+    src={
+      activeLesson.videoUrl ||
+      "https://www.youtube.com/embed/-4P3MTbaBUM?si=Eiz-Yg_VZLelINvk" 
+    }
+    className="h-full w-full"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowFullScreen
+  />
+</div>
 
               {/* Lesson Controls & Details */}
               <div className="space-y-4 p-5">

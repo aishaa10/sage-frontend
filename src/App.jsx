@@ -10,6 +10,7 @@ import Login from './pages/login';
 import Signup from './pages/signup';
 import ForgotPassword from './pages/forgot-password';
 import StudentDashboard from './pages/student-dashboard';
+import CourseInfoPage from './pages/course-info-page';
 import { ALL_COURSES } from './data/courses';
 
 const normalizedCourses = ALL_COURSES.map((course) => {
@@ -78,6 +79,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/dashboard" element={<StudentDashboardRoute />} />
         <Route path="/student-dashboard" element={<StudentDashboardRoute />} />
+        <Route path="/courses/:id" element={<CourseInfoPage />} />
 
         {/* Main Site Routes */}
         <Route

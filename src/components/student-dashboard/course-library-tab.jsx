@@ -1,238 +1,469 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Clock,
+  Filter,
+  GraduationCap,
+  Heart,
+  PlayCircle,
+  Search,
+  ShoppingCart,
+  Star,
+  Users,
+} from "lucide-react";
+import { useCart } from "../../context/use-cart";
+
+const LEVELS = ["Any Level", "Beginner", "Intermediate", "Advanced", "All Levels"];
+const PRICES = ["Any Price", "Free", "Paid"];
+const SORTS = [
+  "Newest",
+  "Most Popular",
+  "Highest Rated",
+  "Price: Low to High",
+  "Price: High to Low",
+];
+
+function getCourseId(course) {
+  return course?.id ?? course?.courseId;
+}
+
+function getCoursePrice(course) {
+  if (!course || course.isFree) return 0;
+  if (typeof course.numericPrice === "number" && !Number.isNaN(course.numericPrice)) {
+    return course.numericPrice;
+  }
+  if (typeof course.price === "number" && !Number.isNaN(course.price)) {
+    return course.price;
+  }
+  if (typeof course.price === "string") {
+    const cleaned = Number(course.price.replace(/[^0-9.]/g, ""));
+    return Number.isNaN(cleaned) ? 0 : cleaned;
+  }
+  return Number(course.priceNgn ?? 0) || 0;
+}
+
+function isFinancialAnalystCourse(course) {
+  return String(course?.title || "")
+    .toLowerCase()
+    .includes("financial analyst");
+}
 
 export function CourseLibraryTab({
   courses = [],
   enrolledCourseIds = [],
+  wishlistIds = [],
   onEnrollCourse,
-  onContinueCourse,
-  onAddToCart,
   onToggleWishlist,
+  onGoToMyCourses,
+  onContinueCourse,
 }) {
+  const navigate = useNavigate();
+  const cart = useCart();
+
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("ALL");
-  const [level, setLevel] = useState("ALL");
-  const [priceFilter, setPriceFilter] = useState("ALL");
-  const [sortBy, setSortBy] = useState("NEWEST");
+  const [category, setCategory] = useState("All Categories");
+  const [level, setLevel] = useState("Any Level");
+  const [priceFilter, setPriceFilter] = useState("Any Price");
+  const [sortBy, setSortBy] = useState("Newest");
+  const [localWishlist, setLocalWishlist] = useState(wishlistIds);
+  const [addedCartIds, setAddedCartIds] = useState([]);
 
-  const categories = useMemo(
-    () => Array.from(new Set(courses.map((c) => c.category).filter(Boolean))),
-    [courses]
-  );
+  const activeWishlist = onToggleWishlist ? wishlistIds : localWishlist;
+  const enrolledSet = useMemo(() => new Set(enrolledCourseIds), [enrolledCourseIds]);
 
-  const filtered = useMemo(() => {
+  const categories = useMemo(() => {
+    const set = new Set(courses.map((c) => c.category).filter(Boolean));
+    return ["All Categories", ...Array.from(set)];
+  }, [courses]);
+
+  const filteredCourses = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = courses.filter((c) => {
-      const matchesQ =
+
+    const list = courses.filter((course) => {
+      const matchesSearch =
         !q ||
-        c.title?.toLowerCase().includes(q) ||
-        c.instructorName?.toLowerCase().includes(q) ||
-        c.category?.toLowerCase().includes(q);
-      const matchesCat = category === "ALL" || c.category === category;
-      const matchesLevel = level === "ALL" || c.level === level;
+        String(course.title || "").toLowerCase().includes(q) ||
+        String(course.instructorName || course.instructor || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(course.category || "").toLowerCase().includes(q);
+
+      const matchesCategory =
+        category === "All Categories" || course.category === category;
+      const matchesLevel = level === "Any Level" || course.level === level;
+
+      const price = getCoursePrice(course);
+      const isFree = Boolean(course.isFree) || price === 0;
       const matchesPrice =
-        priceFilter === "ALL" ||
-        (priceFilter === "FREE" && Number(c.priceNgn) === 0) ||
-        (priceFilter === "PAID" && Number(c.priceNgn) > 0);
-      return matchesQ && matchesCat && matchesLevel && matchesPrice;
+        priceFilter === "Any Price" ||
+        (priceFilter === "Free" && isFree) ||
+        (priceFilter === "Paid" && !isFree);
+
+      return matchesSearch && matchesCategory && matchesLevel && matchesPrice;
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === "PRICE_LOW") return Number(a.priceNgn) - Number(b.priceNgn);
-      if (sortBy === "PRICE_HIGH") return Number(b.priceNgn) - Number(a.priceNgn);
-      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      const aIsFinancial = isFinancialAnalystCourse(a);
+      const bIsFinancial = isFinancialAnalystCourse(b);
+
+      if (aIsFinancial && !bIsFinancial) return -1;
+      if (!aIsFinancial && bIsFinancial) return 1;
+
+      const priceA = getCoursePrice(a);
+      const priceB = getCoursePrice(b);
+      const ratingA = Number(a.rating || 0);
+      const ratingB = Number(b.rating || 0);
+      const popA = Number(a.studentsCount || 0);
+      const popB = Number(b.studentsCount || 0);
+
+      if (sortBy === "Price: Low to High") return priceA - priceB;
+      if (sortBy === "Price: High to Low") return priceB - priceA;
+      if (sortBy === "Highest Rated") return ratingB - ratingA;
+      if (sortBy === "Most Popular") return popB - popA;
+      return 0;
     });
   }, [courses, search, category, level, priceFilter, sortBy]);
 
-  const formatLevel = (lvl) => {
-    if (!lvl || lvl === "ALL_LEVELS") return "All Levels";
-    return lvl.charAt(0) + lvl.slice(1).toLowerCase();
+  const handleContinueLearning = (course) => {
+    const id = getCourseId(course);
+    if (typeof onContinueCourse === "function") {
+      onContinueCourse(course);
+      return;
+    }
+    if (typeof onGoToMyCourses === "function") {
+      onGoToMyCourses(course);
+      return;
+    }
+    navigate("/student-dashboard", {
+      state: { activeTab: "my-courses", courseId: id },
+    });
+  };
+
+  const handleEnroll = (course) => {
+    if (!isFinancialAnalystCourse(course)) {
+      navigate(`/courses/${getCourseId(course)}`);
+      return;
+    }
+    if (onEnrollCourse) {
+      onEnrollCourse(course);
+    } else {
+      cart?.enrollCourse?.(course);
+    }
+    handleContinueLearning(course);
+  };
+
+  const handleAddToCart = (course) => {
+    const id = getCourseId(course);
+    cart?.addToCart?.(course);
+    setAddedCartIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setTimeout(() => {
+      setAddedCartIds((prev) => prev.filter((item) => item !== id));
+    }, 1800);
+  };
+
+  const handleWishlistClick = (course) => {
+    const id = getCourseId(course);
+    if (onToggleWishlist) {
+      onToggleWishlist(course);
+      return;
+    }
+    setLocalWishlist((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#15398d]">
-          Explore Learning
-        </p>
-        <h2 className="text-2xl font-bold text-slate-900">Course Library</h2>
-        <p className="text-sm text-slate-500">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#15398d]">
+          <BookOpen className="h-3.5 w-3.5" />
+          <span>Explore Learning</span>
+        </span>
+        <h2 className="mt-1 text-3xl font-bold text-slate-900">Course Library</h2>
+        <p className="mt-1 text-sm text-slate-500">
           Explore our collection of courses and find the right learning path for your goals.
         </p>
       </div>
 
-      <div className="rounded-2xl bg-gradient-to-r from-[#15398d] to-[#1d4ed8] p-6 text-white shadow-sm">
+      {/* Hero Search Card */}
+      <div className="rounded-2xl bg-[#15398d] p-7 text-white shadow-sm">
         <h3 className="text-xl font-bold">What do you want to learn?</h3>
-        <p className="mt-1 text-sm text-blue-100">
+        <p className="mt-1 text-sm text-blue-100/90">
           Search through our courses and start learning today.
         </p>
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search courses, topics or instructors..."
-          className="mt-4 w-full rounded-xl bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400"
-        />
+        <div className="relative mt-4 max-w-2xl">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search courses, topics or instructors..."
+            className="w-full rounded-xl bg-white py-3 pl-11 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none"
+          />
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-        <span className="px-2 text-xs font-medium text-slate-600">Filter Courses</span>
-        <div className="flex flex-wrap gap-2">
+      {/* Filter Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600">
+          <Filter className="h-4 w-4 text-slate-400" />
+          <span>Filter Courses</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#15398d]"
           >
-            <option value="ALL">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
               </option>
             ))}
           </select>
+
           <select
             value={level}
             onChange={(e) => setLevel(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#15398d]"
           >
-            <option value="ALL">Any Level</option>
-            <option value="BEGINNER">Beginner</option>
-            <option value="INTERMEDIATE">Intermediate</option>
-            <option value="ADVANCED">Advanced</option>
-            <option value="ALL_LEVELS">All Levels</option>
+            {LEVELS.map((l) => (
+              <option key={l} value={l}>
+                {l}
+              </option>
+            ))}
           </select>
+
           <select
             value={priceFilter}
             onChange={(e) => setPriceFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#15398d]"
           >
-            <option value="ALL">Any Price</option>
-            <option value="FREE">Free</option>
-            <option value="PAID">Paid</option>
+            {PRICES.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
           </select>
+
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs"
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-[#15398d]"
           >
-            <option value="NEWEST">Newest</option>
-            <option value="PRICE_LOW">Price: Low to High</option>
-            <option value="PRICE_HIGH">Price: High to Low</option>
+            {SORTS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
           </select>
         </div>
       </div>
 
       <div>
-        <h3 className="text-base font-bold text-slate-900">Available Courses</h3>
-        <p className="mb-4 text-xs text-slate-500">Showing {filtered.length} courses</p>
+        <h3 className="text-lg font-bold text-slate-900">Available Courses</h3>
+        <p className="text-xs text-slate-500">
+          Showing {filteredCourses.length} courses
+        </p>
+      </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((course) => {
-            const isEnrolled = enrolledCourseIds.includes(course.id);
-            const displayStudents = (course.studentsCount || 0) + (isEnrolled ? 1 : 0);
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {filteredCourses.map((course) => {
+          const id = getCourseId(course);
+          const isFinancial = isFinancialAnalystCourse(course);
+          const isEnrolled =
+            isFinancial && (enrolledSet.has(id) || Boolean(cart?.isEnrolled?.(id)));
+          const isWishlisted = activeWishlist.includes(id);
+          const isInCart = cart?.isInCart?.(id) || addedCartIds.includes(id);
+          const price = getCoursePrice(course);
+          const isFree = Boolean(course.isFree) || price === 0 || isFinancial;
+          const lessonsCount =
+            course.lessonsCount ??
+            (Array.isArray(course.modules)
+              ? course.modules.reduce(
+                  (sum, m) => sum + (m.lessons?.length || 0),
+                  0
+                )
+              : 1);
+          const rating = Number(course.rating || 0);
 
-            return (
-              <article
-                key={course.id}
-                className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-              >
-                <div>
-                  <div className="flex h-40 flex-col justify-between bg-[#0f172a] p-3 text-white">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-900">
-                        {course.category}
-                      </span>
-                      {isEnrolled ? (
-                        <span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                          ENROLLED
-                        </span>
-                      ) : (
-                        <span className="rounded bg-[#c8232c] px-2 py-0.5 text-[11px] font-bold text-white">
-                          {Number(course.priceNgn) === 0
-                            ? "Free"
-                            : `₦${Number(course.priceNgn).toLocaleString()}`}
-                        </span>
-                      )}
+          return (
+            <article
+              key={id}
+              className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+            >
+              <div>
+                <div className="relative h-44 w-full overflow-hidden bg-[#0f172a]">
+                  {course.image ? (
+                    <img
+                      src={course.image}
+                      alt={course.title}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center bg-[#15398d] text-white">
+                      <BookOpen className="h-9 w-9" />
                     </div>
-                    <span className="w-fit rounded bg-slate-900/80 px-2 py-0.5 text-[11px]">
-                      {formatLevel(course.level)}
+                  )}
+
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+
+                  {course.category && (
+                    <span className="absolute left-3 top-3 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm">
+                      {course.category}
                     </span>
-                  </div>
+                  )}
 
-                  <div className="p-4">
-                    <h4 className="text-base font-bold text-slate-900">{course.title}</h4>
-                    <p className="mt-1.5 line-clamp-2 text-xs text-slate-500">
-                      {course.summary}
-                    </p>
+                  {isEnrolled ? (
+                    <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-3 py-1 text-[11px] font-bold text-white shadow-sm">
+                      <CheckCircle2 className="h-3 w-3" />
+                      ENROLLED
+                    </span>
+                  ) : (
+                    <span className="absolute right-3 top-3 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#c8232c] shadow-sm">
+                      {isFree ? "FREE" : `₦${price.toLocaleString()}`}
+                    </span>
+                  )}
 
-                    <div className="mt-4">
-                      <p className="text-[11px] text-slate-400">Instructor</p>
-                      <p className="text-xs font-medium text-slate-700">
-                        {course.instructorName}
+                  <span className="absolute bottom-3 left-3 text-[11px] font-semibold text-white drop-shadow">
+                    {course.level || "All Levels"}
+                  </span>
+                </div>
+
+                <div className="p-5">
+                  <button
+  type="button"
+  onClick={() => navigate(`/courses/${id}`)}
+  className="line-clamp-1 cursor-pointer text-left text-base font-bold text-slate-900 transition hover:text-[#15398d]"
+>
+  {course.title}
+</button>
+
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-500">
+                    {course.description ||
+                      course.summary ||
+                      "Master practical, job-ready skills with guided lessons and real-world projects."}
+                  </p>
+
+                  <div className="mt-4 flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[#15398d]">
+                      <GraduationCap className="h-4 w-4" />
+                    </span>
+                    <div className="leading-tight">
+                      <p className="text-[10px] text-slate-400">Instructor</p>
+                      <p className="text-xs font-semibold text-slate-800">
+                        {course.instructorName || course.instructor || "SAGE Faculty"}
                       </p>
                     </div>
+                  </div>
 
-                    <p className="mt-2 text-xs text-amber-500">
-                      {course.rating != null ? (
-                        `★ ${Number(course.rating).toFixed(1)}`
-                      ) : (
-                        <span className="text-slate-400">Not rated yet</span>
-                      )}
-                    </p>
+                  <div className="mt-3 flex items-center gap-1 text-xs">
+                    {rating > 0 ? (
+                      <>
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        <span className="font-bold text-slate-800">
+                          {rating.toFixed(1)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">
+                        Not rated yet
+                      </span>
+                    )}
+                  </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                      <span>{course.durationLabel || "12 Weeks"}</span>
-                      <span>{course.lessonsCount || 1} lessons</span>
-                      <span>{displayStudents} students</span>
-                      <span>{formatLevel(course.level)}</span>
-                    </div>
+                  <div className="mt-4 grid grid-cols-2 gap-y-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-slate-400" />
+                      {course.durationLabel || course.duration || "12 Weeks"}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <BookOpen className="h-3.5 w-3.5 text-slate-400" />
+                      {lessonsCount} lessons
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users className="h-3.5 w-3.5 text-slate-400" />
+                      {course.studentsCount || 0} students
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <PlayCircle className="h-3.5 w-3.5 text-slate-400" />
+                      {course.level || "All Levels"}
+                    </span>
                   </div>
                 </div>
+              </div>
 
-                <div className="flex items-center gap-2 border-t border-slate-100 p-4 pt-3">
-                  {isEnrolled ? (
+              <div className="flex items-center gap-2 border-t border-slate-100 p-4 pt-3">
+                {isEnrolled ? (
+                  <button
+                    type="button"
+                    onClick={() => handleContinueLearning(course)}
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#15398d] py-2.5 text-xs font-semibold text-white transition hover:bg-[#102c6e]"
+                  >
+                    <PlayCircle className="h-4 w-4" />
+                    <span>Continue Learning</span>
+                  </button>
+                ) : (
+                  <>
                     <button
                       type="button"
-                      onClick={() => onContinueCourse?.(course)}
-                      className="flex-1 rounded-lg bg-[#15398d] px-3 py-2 text-xs font-semibold text-white hover:bg-[#102b6b]"
+                      onClick={() => navigate(`/courses/${id}`)}
+                      className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#c8232c] py-2.5 text-xs font-semibold text-white transition hover:bg-[#b01d25]"
                     >
-                      ▶ Continue Learning
+                      <PlayCircle className="h-4 w-4" />
+                      <span>View Course</span>
                     </button>
-                  ) : (
-                    <>
+                    {isFinancial && (
                       <button
                         type="button"
-                        onClick={() => onEnrollCourse?.(course)}
-                        className="flex-1 rounded-lg bg-[#c8232c] px-3 py-2 text-xs font-semibold text-white hover:bg-[#b01d25]"
+                        aria-label={`Enroll in ${course.title}`}
+                        onClick={() => handleEnroll(course)}
+                        className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#15398d] bg-white px-3 text-xs font-semibold text-[#15398d] transition hover:bg-blue-50"
                       >
-                        ▶ View Course
+                        Enroll
                       </button>
-                      {onAddToCart && (
-                        <button
-                          type="button"
-                          onClick={() => onAddToCart(course)}
-                          aria-label={`Add ${course.title} to cart`}
-                          className="rounded-lg border border-slate-200 p-2 text-xs text-slate-600 hover:bg-slate-50"
-                        >
-                          🛒
-                        </button>
-                      )}
-                    </>
-                  )}
-                  {onToggleWishlist && (
+                    )}
                     <button
                       type="button"
-                      onClick={() => onToggleWishlist(course)}
-                      aria-label={`Save ${course.title}`}
-                      className="rounded-lg border border-slate-200 p-2 text-xs text-slate-600 hover:bg-slate-50"
+                      aria-label={`Add ${course.title} to cart`}
+                      onClick={() => handleAddToCart(course)}
+                      className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition ${
+                        isInCart
+                          ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                          : "border-red-200 bg-white text-[#c8232c] hover:bg-red-50"
+                      }`}
                     >
-                      ♡
+                      {isInCart ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <ShoppingCart className="h-4 w-4" />
+                      )}
                     </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  aria-label={`Save ${course.title} to wishlist`}
+                  onClick={() => handleWishlistClick(course)}
+                  className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition ${
+                    isWishlisted
+                      ? "border-[#c8232c] bg-red-50 text-[#c8232c]"
+                      : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                  }`}
+                >
+                  <Heart
+                    className={`h-4 w-4 ${isWishlisted ? "fill-current" : ""}`}
+                  />
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );

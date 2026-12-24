@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { useCart } from '../../context/use-cart';
-import { useWishlist } from '../../context/wishlist-context';
+import { useWishlist } from '../../context/use-wishlist';
 
 export default function CourseCard({ course, isAuthenticated = true, onRequireAuth }) {
   const navigate = useNavigate();

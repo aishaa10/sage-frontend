@@ -307,6 +307,61 @@ export const ALL_COURSES = [
       },
     ],
   },
+
+  {
+    id: 'cybersecurity-fundamentals',
+    title: 'Cybersecurity Fundamentals',
+    instructor: 'Bright',
+    category: 'Cybersecurity',
+    level: 'Intermediate',
+    price: 80000,
+    priceNgn: 80000,
+    numericPrice: 80000,
+    isFree: false,
+    duration: '12 Weeks',
+    durationLabel: '12 Weeks',
+    studentsCount: '0+ students',
+    lessonsCount: 1,
+    rating: null,
+    reviewCount: 0,
+    image:
+      'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=900&q=80',
+    description:
+      'This Cybersecurity Fundamentals course introduces learners to protecting systems, networks, and data in modern environments. Students cover threat landscapes, CIA triad fundamentals, network security, identity and access management, cryptography basics, vulnerability assessment, incident response, and defensive best practices.',
+    objectives: [
+      'Understand core cybersecurity principles including the CIA triad and risk management.',
+      'Identify common attack vectors, malware families, and social engineering techniques.',
+      'Apply network security fundamentals including firewalls, VPNs, and segmentation.',
+      'Configure authentication, least-privilege access, and identity controls.',
+      'Understand encryption basics, hashing, and TLS/SSL in transit.',
+      'Follow practical incident detection, triage, and response workflows.',
+    ],
+    curriculum: [
+      {
+        moduleNumber: 1,
+        title: 'Foundations of Digital Security',
+        summary: 'Understand threats, vulnerabilities, and defensive architecture.',
+        lessons: 1,
+        videos: 1,
+        items: ['Introduction to Cybersecurity & Threat Modeling'],
+      },
+    ],
+    prerequisites: [
+      'Basic computer literacy and familiarity with operating systems.',
+      'Basic networking concepts (IP addresses, DNS, HTTP/HTTPS) are helpful.',
+      'Interest in security operations and risk mitigation.',
+    ],
+    instructorDetails: {
+      name: 'Bright',
+      role: 'Course Instructor',
+      rating: null,
+      reviews: 0,
+      bio: 'Your instructor will guide you through the course content.',
+      coursesCount: 3,
+      studentsCount: 0,
+    },
+  },
+  
 {
     id: 'frontend-web-development',
     title: 'Frontend Web Development',

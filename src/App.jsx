@@ -75,43 +75,47 @@ function StudentDashboardRoute() {
   );
 }
 
+import { WishlistProvider } from './context/wishlist-context';
+
 export default function App() {
   return (
-    <CartProvider>
-      <ScrollToTop />
-      <Routes>
-        {/* Standalone Auth & Dashboard Routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/get-started" element={<Signup />} />
-        <Route path="/register" element={<Signup />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/dashboard" element={<StudentDashboardRoute />} />
-        <Route path="/student-dashboard" element={<StudentDashboardRoute />} />
-        <Route path="/courses/:id" element={<CourseInfoPage />} />
-        
-        {/* Main Site Routes */}
-        <Route
-          path="/*"
-          element={
-            <MainLayout>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/courses" element={<Courses />} />
-                <Route path="/courses/:id" element={<CourseDetails />} />
-                <Route path="/cart" element={<Cart />} />
-                <Route path="/about" element={<AboutPage />} />
-    <Route path="/instructors" element={<InstructorsPage />} />
-    <Route path="/careers" element={<CareersPage />} />
-    <Route path="/contact" element={<ContactPage />} />
-<Route path="/wishlist" element={<WishlistPage />} />
-<Route path="/teach" element={<BecomeAnInstructorPage />} />
-<Route path="/pricing" element={<PricingPage/>} />
-<Route path="/faqs" element={<FaqsPage />} />
-              </Routes>
-            </MainLayout>
-          }
-        />
-      </Routes>
-    </CartProvider>
+    <WishlistProvider>
+      <CartProvider>
+        <ScrollToTop />
+        <Routes>
+          {/* Standalone Auth & Dashboard Routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/get-started" element={<Signup />} />
+          <Route path="/register" element={<Signup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/dashboard" element={<StudentDashboardRoute />} />
+          <Route path="/student-dashboard" element={<StudentDashboardRoute />} />
+
+          {/* Main Site Routes */}
+          <Route
+            path="/*"
+            element={
+              <MainLayout>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/courses" element={<Courses />} />
+                  <Route path="/courses/:id" element={<CourseInfoPage />} />
+                  <Route path="/courses/:id/details" element={<CourseDetails />} />
+                  <Route path="/cart" element={<Cart />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/instructors" element={<InstructorsPage />} />
+                  <Route path="/careers" element={<CareersPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/wishlist" element={<WishlistPage />} />
+                  <Route path="/teach" element={<BecomeAnInstructorPage />} />
+                  <Route path="/pricing" element={<PricingPage />} />
+                  <Route path="/faqs" element={<FaqsPage />} />
+                </Routes>
+              </MainLayout>
+            }
+          />
+        </Routes>
+      </CartProvider>
+    </WishlistProvider>
   );
 }

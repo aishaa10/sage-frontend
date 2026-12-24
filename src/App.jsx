@@ -12,6 +12,14 @@ import ForgotPassword from './pages/forgot-password';
 import StudentDashboard from './pages/student-dashboard';
 import CourseInfoPage from './pages/course-info-page';
 import { ALL_COURSES } from './data/courses';
+import AboutPage from './pages/about';
+import InstructorsPage from './pages/instructors';
+import CareersPage from './pages/careers';
+import ContactPage from './pages/contact';
+import WishlistPage from './pages/wishlist';
+import BecomeAnInstructorPage from './pages/become-an-instructor';
+import PricingPage from './pages/pricing';
+import FaqsPage from './pages/faqs';
 
 const normalizedCourses = ALL_COURSES.map((course) => {
   const numericStudents = parseInt(String(course.studentsCount || '0'), 10) || 0;
@@ -80,7 +88,7 @@ export default function App() {
         <Route path="/dashboard" element={<StudentDashboardRoute />} />
         <Route path="/student-dashboard" element={<StudentDashboardRoute />} />
         <Route path="/courses/:id" element={<CourseInfoPage />} />
-
+        
         {/* Main Site Routes */}
         <Route
           path="/*"
@@ -91,6 +99,14 @@ export default function App() {
                 <Route path="/courses" element={<Courses />} />
                 <Route path="/courses/:id" element={<CourseDetails />} />
                 <Route path="/cart" element={<Cart />} />
+                <Route path="/about" element={<AboutPage />} />
+    <Route path="/instructors" element={<InstructorsPage />} />
+    <Route path="/careers" element={<CareersPage />} />
+    <Route path="/contact" element={<ContactPage />} />
+<Route path="/wishlist" element={<WishlistPage />} />
+<Route path="/teach" element={<BecomeAnInstructorPage />} />
+<Route path="/pricing" element={<PricingPage/>} />
+<Route path="/faqs" element={<FaqsPage />} />
               </Routes>
             </MainLayout>
           }

@@ -183,39 +183,60 @@ export function DashboardOverview({
       </div>
 
       {/* Upcoming Assignments & Next Live Class */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Upcoming Assignments</h3>
-              <p className="text-xs text-slate-400">Keep track of your pending work</p>
-            </div>
-            <FileText className="h-4 w-4 text-[#15398d]" />
-          </div>
-          <div className="my-5 flex flex-col items-center justify-center rounded-xl bg-slate-50 py-6 text-center">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-            <p className="mt-2 text-xs font-semibold text-slate-800">You&apos;re all caught up</p>
-            <p className="text-[11px] text-slate-400">No pending assignments right now.</p>
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Next Live Class</h3>
-              <p className="text-xs text-slate-400">Nothing scheduled</p>
-            </div>
-            <Calendar className="h-4 w-4 text-[#15398d]" />
-          </div>
-          <div className="my-5 flex flex-col items-center justify-center rounded-xl bg-slate-50 py-6 text-center">
-            <Calendar className="h-5 w-5 text-slate-300" />
-            <p className="mt-2 text-xs font-semibold text-slate-800">No live classes scheduled</p>
-            <p className="text-[11px] text-slate-400">
-              Upcoming live classes from your instructors will appear here.
-            </p>
-          </div>
-        </div>
+<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <div className="rounded-xl border border-slate-200 bg-white p-6">
+    <div className="flex items-start justify-between">
+      <div>
+        <h3 className="text-base font-bold text-slate-900">Upcoming Assignments</h3>
+        <p className="text-xs text-slate-500">Keep track of your pending work</p>
       </div>
+      <FileText className="h-4 w-4 text-slate-400" />
+    </div>
+
+    <div className="mt-4 rounded-lg bg-slate-50/80 px-4 py-8 text-center">
+      <CheckCircle2 className="mx-auto h-5 w-5 text-emerald-600" />
+      <p className="mt-2 text-xs font-semibold text-slate-800">
+        You&apos;re all caught up
+      </p>
+      <p className="mt-0.5 text-[11px] text-slate-400">
+        No pending assignments right now.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      onClick={() => {
+  const assignmentsNav = Array.from(document.querySelectorAll("button, a")).find(
+    (el) => el.textContent?.trim() === "Assignments"
+  );
+  assignmentsNav?.click();
+}}
+      className="mt-4 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+    >
+      <span>View assignments</span>
+      <span aria-hidden="true">→</span>
+    </button>
+  </div>
+
+  <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="flex items-center justify-between">
+      <div>
+        <h3 className="text-sm font-bold text-slate-900">Next Live Class</h3>
+        <p className="text-xs text-slate-400">Nothing scheduled</p>
+      </div>
+      <Calendar className="h-4 w-4 text-[#15398d]" />
+    </div>
+    <div className="my-5 flex flex-col items-center justify-center rounded-xl bg-slate-50 py-6 text-center">
+      <Calendar className="h-5 w-5 text-slate-300" />
+      <p className="mt-2 text-xs font-semibold text-slate-800">
+        No live classes scheduled
+      </p>
+      <p className="text-[11px] text-slate-400">
+        Upcoming live classes from your instructors will appear here.
+      </p>
+    </div>
+  </div>
+</div>
     </div>
   );
 }

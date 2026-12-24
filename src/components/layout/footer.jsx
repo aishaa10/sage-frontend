@@ -2,10 +2,22 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const certifiedCourses = [
-  'Financial Analyst Course 2026',
-  'Business Analysis',
-  'Cloud Engineering',
-  'Fullstack Development',
+  {
+    label: 'Financial Analyst Course 2026',
+    to: '/courses/financial-analyst-course-2026',
+  },
+  {
+    label: 'Business Analysis',
+    to: '/courses/business-analysis',
+  },
+  {
+    label: 'Cloud Engineering',
+    to: '/courses/cloud-engineering',
+  },
+  {
+    label: 'Fullstack Development',
+    to: '/courses/fullstack-development',
+  },
 ];
 
 const aboutSage = [
@@ -88,17 +100,17 @@ export default function Footer() {
               CERTIFIED COURSES
             </h3>
             <ul className="mt-4 space-y-2.5 text-xs text-blue-100/85">
-              {certifiedCourses.map((course) => (
-                <li key={course}>
-                  <Link
-                    to="/courses"
-                    className="transition-colors hover:text-white"
-                  >
-                    {course}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+  {certifiedCourses.map((course) => (
+    <li key={course.label}>
+      <Link
+        to={course.to}
+        className="transition-colors hover:text-white"
+      >
+        {course.label}
+      </Link>
+    </li>
+  ))}
+</ul>
           </div>
 
           {/* Column 3: About SAGE */}

@@ -143,17 +143,16 @@ export function CourseLibraryTab({
   };
 
   const handleEnroll = (course) => {
-    if (!isFinancialAnalystCourse(course)) {
-      navigate(`/courses/${getCourseId(course)}`);
-      return;
-    }
-    if (onEnrollCourse) {
-      onEnrollCourse(course);
-    } else {
-      cart?.enrollCourse?.(course);
-    }
-    handleContinueLearning(course);
-  };
+  if (!isFinancialAnalystCourse(course)) {
+    navigate(`/courses/${getCourseId(course)}`);
+    return;
+  }
+  if (onEnrollCourse) {
+    onEnrollCourse(course);
+  } else {
+    cart?.enrollCourse?.(course);
+  }
+};
 
   const handleAddToCart = (course) => {
     const id = getCourseId(course);

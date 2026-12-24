@@ -1,12 +1,16 @@
 import { useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import { useCart } from '../../context/use-cart';
+import { useWishlist } from '../../context/use-wishlist';
 
-export default function CourseCard({ course }) {
+export default function CourseCard({ course, isAuthenticated = true, onRequireAuth }) {
   const navigate = useNavigate();
   const { addToCart, isInCart } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
 
   const inCart = isInCart(course.id);
+  const wishlisted = isWishlisted(course.slug || course.id);
+  const infoPath = `/courses/${course.slug || course.id}`;
 
   const formatNaira = (amount) => {
     if (typeof amount === 'number') {
@@ -15,7 +19,28 @@ export default function CourseCard({ course }) {
     return amount;
   };
 
-  const handleActionClick = () => {
+  const handleOpenInfo = () => {
+    navigate(infoPath);
+  };
+
+  const handleWishlistClick = (e) => {
+    e.stopPropagation();
+
+    if (!isAuthenticated) {
+      if (onRequireAuth) {
+        onRequireAuth();
+      } else {
+        navigate('/login');
+      }
+      return;
+    }
+
+    toggleWishlist(course);
+  };
+
+  const handleActionClick = (e) => {
+    e.stopPropagation();
+
     if (course.isFree) {
       navigate('/login');
       return;
@@ -30,25 +55,38 @@ export default function CourseCard({ course }) {
   };
 
   return (
-    <article className="flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xs transition-shadow hover:shadow-md">
+    <article
+      onClick={handleOpenInfo}
+      className="group flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xs transition-shadow hover:shadow-md"
+    >
       <div>
         <div className="relative h-44 w-full overflow-hidden bg-gray-100">
           <img
             src={course.image}
             alt={course.title}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
           <button
             type="button"
-            aria-label={`Save ${course.title}`}
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-2xs transition-colors hover:text-[#A80D0D]"
+            onClick={handleWishlistClick}
+            aria-pressed={wishlisted}
+            aria-label={
+              wishlisted
+                ? `Remove ${course.title} from wishlist`
+                : `Save ${course.title} to wishlist`
+            }
+            className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-gray-600 shadow-2xs transition-colors hover:text-[#A80D0D]"
           >
-            <Heart className="h-4 w-4" />
+            <Heart
+              className={`h-4 w-4 ${
+                wishlisted ? 'fill-[#A80D0D] text-[#A80D0D]' : ''
+              }`}
+            />
           </button>
         </div>
 
         <div className="p-4">
-          <h3 className="line-clamp-1 text-base font-extrabold text-gray-900">
+          <h3 className="line-clamp-1 text-base font-extrabold text-gray-900 transition-colors group-hover:text-[#A80D0D]">
             {course.title}
           </h3>
           <p className="mt-1 text-xs text-gray-500">{course.instructor}</p>

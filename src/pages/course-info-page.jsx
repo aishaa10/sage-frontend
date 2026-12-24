@@ -20,6 +20,7 @@ import {
   Star,
   Users,
   Video,
+  X,
 } from "lucide-react";
 import { ALL_COURSES } from "../data/courses";
 import { useCart } from "../context/use-cart";
@@ -141,11 +142,12 @@ export default function CourseInfoPage() {
 
   const [wishlisted, setWishlisted] = useState(false);
   const [openModules, setOpenModules] = useState({});
+  const [previewLesson, setPreviewLesson] = useState(null);
   const [courseRating, setCourseRating] = useState(0);
   const [courseReview, setCourseReview] = useState("");
   const [instructorRating, setInstructorRating] = useState(0);
   const [instructorReview, setInstructorReview] = useState("");
-  const [reviews, setReviews] = useState([]);
+  const [reviews, setReviews] = useState(course?.reviews || []);
   const [statusMessage, setStatusMessage] = useState("");
 
   const descriptionText = isFreeFinancial
@@ -164,29 +166,71 @@ export default function CourseInfoPage() {
     ? course.prerequisites
     : FULL_FINANCIAL_PREREQUISITES;
 
-  const modules = course?.modules?.length ? course.modules : DEFAULT_CURRICULUM;
+  const modules = useMemo(() => {
+    if (course?.curriculum?.length) {
+      return course.curriculum.map((m, idx) => ({
+        id: `mod-${m.moduleNumber ?? idx + 1}`,
+        label: `MODULE ${m.moduleNumber ?? idx + 1}`,
+        title: m.title,
+        description: m.summary,
+        lessonsCount: m.lessons ?? 1,
+        videosCount: m.videos ?? 1,
+        lessons: (m.items || []).map((item, i) =>
+          typeof item === "string"
+            ? { id: `lesson-${idx}-${i}`, title: item, duration: "15 min" }
+            : { id: `lesson-${idx}-${i}`, ...item }
+        ),
+      }));
+    }
+    return course?.modules?.length ? course.modules : DEFAULT_CURRICULUM;
+  }, [course]);
+
   const totalLessons = modules.reduce(
     (sum, mod) => sum + (mod.lessonsCount ?? mod.lessons?.length ?? 1),
     0
   );
 
+  const instructorDetails = course?.instructorDetails || {};
   const instructorName =
-    course?.instructorName || course?.instructor || "Chimezie";
-  const instructorRole = course?.instructorRole || "Fullstack Developer";
-  const instructorBio = course?.instructorBio || "MERN stack developer";
-  const instructorRatingValue = course?.instructorRating || "4.0";
-  const instructorReviewCount = course?.instructorReviewCount || 1;
-  const instructorCoursesCount = course?.instructorCoursesCount || 2;
+    instructorDetails.name ||
+    course?.instructorName ||
+    course?.instructor ||
+    "Chimezie";
+  const instructorRole =
+    instructorDetails.role || course?.instructorRole || "Fullstack Developer";
+  const instructorBio =
+    instructorDetails.bio || course?.instructorBio || "MERN stack developer";
+  const instructorRatingValue =
+    instructorDetails.rating || course?.instructorRating || "4.0";
+  const instructorReviewCount =
+    instructorDetails.reviews ?? course?.instructorReviewCount ?? 1;
+  const instructorCoursesCount =
+    instructorDetails.coursesCount ?? course?.instructorCoursesCount ?? 2;
   const instructorStudentsCount = isFreeFinancial
     ? 3
-    : course?.instructorStudentsCount ?? 3;
+    : instructorDetails.studentsCount ?? course?.instructorStudentsCount ?? 3;
   const heroStudentsLabel = isFreeFinancial
     ? "3+ students"
-    : `${course?.studentsCount ?? 3} students`;
+    : String(course?.studentsCount || "3+ students");
   const durationLabel = course?.durationLabel || course?.duration || "12 Weeks";
 
   const toggleModule = (modId) => {
     setOpenModules((prev) => ({ ...prev, [modId]: !prev[modId] }));
+  };
+
+  const openCoursePreview = () => {
+    const firstPreview = modules
+      .flatMap((m) => m.lessons || [])
+      .find((l) => l.isFreePreview);
+
+    setPreviewLesson(
+      firstPreview || {
+        title: course?.title || "Course Preview",
+        duration: "7 min",
+        topics: course?.category || "",
+        videoUrl: course?.previewVideoUrl || "",
+      }
+    );
   };
 
   const handlePrimaryAction = () => {
@@ -219,11 +263,13 @@ export default function CourseInfoPage() {
     setReviews((prev) => [
       {
         id: Date.now(),
-        author: "jane doe",
-        courseRating: courseRating || 5,
-        courseReview: courseReview.trim(),
+        author: "Jane Doe",
+        initials: "JD",
+        date: "Just now",
+        rating: courseRating || 5,
+        comment: courseReview.trim(),
         instructorRating: instructorRating || 5,
-        instructorReview: instructorReview.trim(),
+        instructorComment: instructorReview.trim(),
       },
       ...prev,
     ]);
@@ -368,7 +414,9 @@ export default function CourseInfoPage() {
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 <span>
                   {reviews.length > 0
-                    ? `${reviews.length} review${reviews.length > 1 ? "s" : ""}`
+                    ? `${course?.rating || "5.0"} (${reviews.length} review${
+                        reviews.length > 1 ? "s" : ""
+                      })`
                     : "No reviews yet"}
                 </span>
               </span>
@@ -413,10 +461,14 @@ export default function CourseInfoPage() {
                 </button>
 
                 <div className="absolute bottom-2.5 left-3 flex items-center gap-2 text-[11px] font-medium text-white">
-                  <span className="inline-flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 backdrop-blur-sm">
+                  <button
+                    type="button"
+                    onClick={openCoursePreview}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded bg-black/70 px-2 py-0.5 backdrop-blur-sm transition hover:bg-black/90"
+                  >
                     <PlayCircle className="h-3.5 w-3.5" />
                     Preview course
-                  </span>
+                  </button>
                   <span className="inline-flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 backdrop-blur-sm">
                     <Globe className="h-3 w-3" />
                     English
@@ -425,95 +477,98 @@ export default function CourseInfoPage() {
               </div>
 
               <div className="p-4">
-  {isEnrolled ? (
-    <>
-      <div className="flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5">
-        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-        <div className="leading-tight">
-          <p className="text-xs font-bold text-slate-900">
-            You&apos;re enrolled
-          </p>
-          <p className="text-[11px] text-slate-500">
-            You have full access to this course.
-          </p>
-        </div>
-      </div>
+                {isEnrolled ? (
+                  <>
+                    <div className="flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <div className="leading-tight">
+                        <p className="text-xs font-bold text-slate-900">
+                          You&apos;re enrolled
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          You have full access to this course.
+                        </p>
+                      </div>
+                    </div>
 
-      <button
-        type="button"
-        onClick={handlePrimaryAction}
-        className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#b91c1c] py-2.5 text-xs font-bold text-white transition hover:bg-[#991b1b]"
-      >
-        <PlayCircle className="h-4 w-4" />
-        <span>Continue learning</span>
-      </button>
-    </>
-  ) : (
-    <>
-      <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          COURSE FEE
-        </p>
-        <p className="mt-0.5 text-xl font-extrabold text-slate-900">
-          {isFree ? "FREE" : `₦${rawPrice.toLocaleString()}`}
-        </p>
-      </div>
+                    <button
+                      type="button"
+                      onClick={handlePrimaryAction}
+                      className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#b91c1c] py-2.5 text-xs font-bold text-white transition hover:bg-[#991b1b]"
+                    >
+                      <PlayCircle className="h-4 w-4" />
+                      <span>Continue learning</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-3.5 py-2.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        COURSE FEE
+                      </p>
+                      <p className="mt-0.5 text-xl font-extrabold text-slate-900">
+                        {isFree ? "FREE" : `₦${rawPrice.toLocaleString()}`}
+                      </p>
+                    </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            cart?.addToCart?.(course);
-            setStatusMessage("Added to cart.");
-          }}
-          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#b91c1c] bg-white py-2.5 text-xs font-bold text-[#b91c1c] transition hover:bg-red-50"
-        >
-          <ShoppingCart className="h-3.5 w-3.5" />
-          <span>View Cart</span>
-        </button>
+                    <div className="mt-3 grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cart?.addToCart?.(course);
+                          setStatusMessage("Added to cart.");
+                        }}
+                        className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#b91c1c] bg-white py-2.5 text-xs font-bold text-[#b91c1c] transition hover:bg-red-50"
+                      >
+                        <ShoppingCart className="h-3.5 w-3.5" />
+                        <span>View Cart</span>
+                      </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            cart?.addToCart?.(course);
-            navigate("/student-dashboard", {
-              state: { activeTab: "course-library", checkoutCourseId: courseId },
-            });
-          }}
-          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#b91c1c] py-2.5 text-xs font-bold text-white transition hover:bg-[#991b1b]"
-        >
-          <span>Buy Now</span>
-          <span>→</span>
-        </button>
-      </div>
-    </>
-  )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          cart?.addToCart?.(course);
+                          navigate("/student-dashboard", {
+                            state: {
+                              activeTab: "course-library",
+                              checkoutCourseId: courseId,
+                            },
+                          });
+                        }}
+                        className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#b91c1c] py-2.5 text-xs font-bold text-white transition hover:bg-[#991b1b]"
+                      >
+                        <span>Buy Now</span>
+                        <span>→</span>
+                      </button>
+                    </div>
+                  </>
+                )}
 
-  {statusMessage && (
-    <p className="mt-2 text-center text-[11px] font-medium text-[#15398d]">
-      {statusMessage}
-    </p>
-  )}
+                {statusMessage && (
+                  <p className="mt-2 text-center text-[11px] font-medium text-[#15398d]">
+                    {statusMessage}
+                  </p>
+                )}
 
-  <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
-    <span className="inline-flex items-center gap-1.5">
-      <CheckCircle2 className="h-3.5 w-3.5 text-slate-400" />
-      Lifetime access
-    </span>
-    <span className="inline-flex items-center gap-1.5">
-      <Award className="h-3.5 w-3.5 text-slate-400" />
-      Certificate
-    </span>
-    <span className="inline-flex items-center gap-1.5">
-      <InfinityIcon className="h-3.5 w-3.5 text-slate-400" />
-      {isEnrolled ? "Learn at your pace" : "Secure payment"}
-    </span>
-    <span className="inline-flex items-center gap-1.5">
-      <FileText className="h-3.5 w-3.5 text-slate-400" />
-      {totalLessons} lessons
-    </span>
-  </div>
-</div>
+                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-slate-400" />
+                    Lifetime access
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Award className="h-3.5 w-3.5 text-slate-400" />
+                    Certificate
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <InfinityIcon className="h-3.5 w-3.5 text-slate-400" />
+                    {isEnrolled ? "Learn at your pace" : "Secure payment"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <FileText className="h-3.5 w-3.5 text-slate-400" />
+                    {totalLessons} lessons
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -616,19 +671,50 @@ export default function CourseInfoPage() {
                     </button>
 
                     {isOpen && mod.lessons?.length > 0 && (
-                      <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-xs text-slate-600">
+                      <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-3">
                         {mod.lessons.map((lesson) => (
                           <div
                             key={lesson.id || lesson.title}
-                            className="flex items-center justify-between py-1.5"
+                            className="flex items-center justify-between gap-4 py-2"
                           >
-                            <span className="inline-flex items-center gap-2">
-                              <PlayCircle className="h-3.5 w-3.5 text-[#15398d]" />
-                              {lesson.title}
-                            </span>
-                            <span className="text-slate-400">
-                              {lesson.duration || "15 min"}
-                            </span>
+                            <div className="flex items-start gap-3">
+                              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-50 text-[#b91c1c]">
+                                <PlayCircle className="h-4 w-4" />
+                              </span>
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-xs font-bold text-slate-900">
+                                    {lesson.title}
+                                  </p>
+                                  {lesson.isFreePreview && (
+                                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                      Free preview
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                  {lesson.type || "Video"} ·{" "}
+                                  {lesson.duration || "15 min"}
+                                </p>
+                                {lesson.topics && (
+                                  <p className="mt-0.5 text-[11px] text-slate-400">
+                                    Topics: {lesson.topics}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {lesson.isFreePreview && (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewLesson(lesson)}
+                                title="Play free preview"
+                                aria-label={`Play free preview of ${lesson.title}`}
+                                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#b91c1c] text-white shadow transition hover:bg-[#991b1b]"
+                              >
+                                <PlayCircle className="h-4 w-4" />
+                              </button>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -681,75 +767,94 @@ export default function CourseInfoPage() {
           <section className="px-1 py-1">
             <h2 className="text-lg font-bold text-slate-900">Student reviews</h2>
 
-            <form
-              onSubmit={handleSubmitReview}
-              className="mt-4 space-y-5 rounded-xl border border-slate-200 bg-white p-5"
-            >
-              <h3 className="text-sm font-bold text-slate-900">Write a review</h3>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-700">
-                  Rate this course
-                </p>
-                <StarPicker
-                  value={courseRating}
-                  onChange={setCourseRating}
-                  label="Rate this course"
-                />
-                <textarea
-                  rows={3}
-                  value={courseReview}
-                  onChange={(e) => setCourseReview(e.target.value)}
-                  placeholder="What did you think of the content? (optional)"
-                  className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-[#15398d]"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-slate-700">
-                  Rate {instructorName}
-                </p>
-                <StarPicker
-                  value={instructorRating}
-                  onChange={setInstructorRating}
-                  label={`Rate ${instructorName}`}
-                />
-                <textarea
-                  rows={3}
-                  value={instructorReview}
-                  onChange={(e) => setInstructorReview(e.target.value)}
-                  placeholder="How was the teaching and support? (optional)"
-                  className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-[#15398d]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="cursor-pointer rounded-md bg-[#b91c1c] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#991b1b]"
+            {isEnrolled ? (
+              <form
+                onSubmit={handleSubmitReview}
+                className="mt-4 space-y-5 rounded-xl border border-slate-200 bg-white p-5"
               >
-                Submit review
-              </button>
-            </form>
+                <h3 className="text-sm font-bold text-slate-900">
+                  Write a review
+                </h3>
 
-            {reviews.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Rate this course
+                  </p>
+                  <StarPicker
+                    value={courseRating}
+                    onChange={setCourseRating}
+                    label="Rate this course"
+                  />
+                  <textarea
+                    rows={3}
+                    value={courseReview}
+                    onChange={(e) => setCourseReview(e.target.value)}
+                    placeholder="What did you think of the content? (optional)"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-[#15398d]"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-slate-700">
+                    Rate {instructorName}
+                  </p>
+                  <StarPicker
+                    value={instructorRating}
+                    onChange={setInstructorRating}
+                    label={`Rate ${instructorName}`}
+                  />
+                  <textarea
+                    rows={3}
+                    value={instructorReview}
+                    onChange={(e) => setInstructorReview(e.target.value)}
+                    placeholder="How was the teaching and support? (optional)"
+                    className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-[#15398d]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-md bg-[#b91c1c] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#991b1b]"
+                >
+                  Submit review
+                </button>
+              </form>
+            ) : (
               <div className="mt-4 space-y-3">
-                {reviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="rounded-xl border border-slate-200 bg-white p-4 text-xs"
-                  >
-                    <div className="flex items-center justify-between font-semibold text-slate-800">
-                      <span>{rev.author}</span>
-                      <span className="inline-flex items-center gap-1 text-amber-500">
-                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                        {rev.courseRating}.0
+                <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 text-xs text-slate-600">
+                  Enrol in this course to leave a review.
+                </div>
+
+                {reviews.length > 0 ? (
+                  <div className="rounded-xl border border-slate-200/80 bg-white p-5">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-[#15398d]">
+                        {reviews[0].initials || "BN"}
                       </span>
+                      <div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-bold text-slate-900">
+                            {reviews[0].author}
+                          </span>
+                          <span className="text-amber-500">
+                            {"★".repeat(reviews[0].rating || 5)}
+                          </span>
+                          <span className="text-slate-400">
+                            {reviews[0].date}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600">
+                          {reviews[0].comment}
+                        </p>
+                      </div>
                     </div>
-                    {rev.courseReview && (
-                      <p className="mt-2 text-slate-600">{rev.courseReview}</p>
-                    )}
                   </div>
-                ))}
+                ) : (
+                  <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-5 text-center text-xs text-slate-500">
+                    No reviews yet. Enrolled students can be the first to share
+                    their experience.
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -781,11 +886,19 @@ export default function CourseInfoPage() {
                   </p>
                   <p className="text-xs text-slate-500">{instructorRole}</p>
                   <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-slate-700">
-                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                    {instructorRatingValue}{" "}
-                    <span className="font-normal text-slate-400">
-                      ({instructorReviewCount})
-                    </span>
+                    {instructorRatingValue ? (
+                      <>
+                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                        {instructorRatingValue}{" "}
+                        <span className="font-normal text-slate-400">
+                          ({instructorReviewCount})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-normal text-slate-400">
+                        No ratings yet
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -831,7 +944,7 @@ export default function CourseInfoPage() {
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-3.5 w-3.5 text-blue-200" />
                   <span>
-                    {isFree ? "No payment required" : "Secure checkout available"}
+                    {isFree ? "No payment required" : "Secure online payment"}
                   </span>
                 </li>
               </ul>
@@ -848,6 +961,63 @@ export default function CourseInfoPage() {
           </div>
         </aside>
       </main>
+
+      {/* Video Preview Modal */}
+      {previewLesson && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewLesson(null)}
+        >
+          <div
+            className="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#b91c1c]">
+                  COURSE LESSON
+                </p>
+                <h3 className="mt-0.5 text-lg font-extrabold text-slate-900">
+                  {previewLesson.title}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Duration: {previewLesson.duration || "7 min"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewLesson(null)}
+                aria-label="Close preview"
+                className="cursor-pointer rounded-full p-1.5 text-slate-500 transition hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="aspect-video w-full bg-slate-950">
+              {previewLesson.videoUrl ? (
+                <iframe
+                  src={previewLesson.videoUrl}
+                  title={previewLesson.title}
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-slate-300">
+                  Preview video coming soon.
+                </div>
+              )}
+            </div>
+
+            {previewLesson.topics && (
+              <div className="px-6 py-3 text-xs text-slate-500">
+                Topics: {previewLesson.topics}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Floating Ask SAGE Button */}
       <button

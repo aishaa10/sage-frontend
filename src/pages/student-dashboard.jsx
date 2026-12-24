@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Award,
   Bell,
@@ -39,23 +39,51 @@ const NAV_ITEMS = [
 
 export default function StudentDashboard({
   student = {
-    fullName: "jane doe",
-    initials: "JD",
-    email: "aishatejay@gmail.com",
+    fullName: "Student",
+    initials: "ST",
+    email: "",
     phoneNumber: "",
     location: "",
   },
   catalogCourses = [],
   initialEnrollments = [],
   onSignOut,
-}) {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("dashboard");
+}) 
+{
+const navigate = useNavigate();
+  const location = useLocation();
+  const routeTab = location.state?.activeTab;
+  const [activeTab, setActiveTab] = useState(routeTab || "dashboard");
+  const [lastRouteTab, setLastRouteTab] = useState(routeTab);
   const [collapsed, setCollapsed] = useState(false);
   const [enrollments, setEnrollments] = useState(initialEnrollments);
   const [reviews, setReviews] = useState([]);
   const [playerCourseId, setPlayerCourseId] = useState(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notifRef = useRef(null);
 
+  if (routeTab && routeTab !== lastRouteTab) {
+    setLastRouteTab(routeTab);
+    setActiveTab(routeTab);
+  }
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    const onDocClick = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotificationsOpen(false);
+      }
+    };
+    
+  const onKeyDown = (e) => {
+    if (e.key === "Escape") setNotificationsOpen(false);
+  };
+  document.addEventListener("mousedown", onDocClick);
+  document.addEventListener("keydown", onKeyDown);
+  return () => {
+    document.removeEventListener("mousedown", onDocClick);
+    document.removeEventListener("keydown", onKeyDown);
+  };
+}, [notificationsOpen]);
   const summary = useMemo(() => {
     const totalEnrolled = enrollments.length;
     const completedCourses = enrollments.filter((e) => e.progressPercent === 100);
@@ -113,10 +141,22 @@ export default function StudentDashboard({
   const handleEnrollCourse = (course) => {
     setEnrollments((prev) => {
       if (prev.some((item) => item.courseId === course.id)) return prev;
+
+      const enrolledAt = new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+
+      const enrollmentId =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? `enr-${crypto.randomUUID()}`
+          : `enr-${Date.now()}`;
+
       return [
         ...prev,
         {
-          enrollmentId: `enr-${prev.length + 1}`,
+          enrollmentId,
           courseId: course.id,
           title: course.title,
           category: course.category,
@@ -128,7 +168,7 @@ export default function StudentDashboard({
           studentsCount: (course.studentsCount || 0) + 1,
           progressPercent: 0,
           learningTimeMinutes: 0,
-          enrolledAt: "Dec 23, 2026",
+          enrolledAt,
           image: course.image || "",
           assignments: [],
           grade: null,
@@ -137,7 +177,10 @@ export default function StudentDashboard({
         },
       ];
     });
+
+    setActiveTab("my-courses");
   };
+
 
   const handleOpenCoursePlayer = (course) => {
     setPlayerCourseId(course.courseId || course.id);
@@ -216,6 +259,15 @@ export default function StudentDashboard({
 
   const goToMainCourses = () => navigate("/courses");
   const goToLibrary = () => setActiveTab("course-library");
+
+  const handleSignOut = () => {
+    setEnrollments([]);
+    setReviews([]);
+    setPlayerCourseId(null);
+    setNotificationsOpen(false);
+    setActiveTab("dashboard");
+    onSignOut?.();
+  };
 
   return (
     <div className="flex min-h-screen bg-[#f8fafc] text-slate-900">
@@ -304,7 +356,7 @@ export default function StudentDashboard({
         <div className="border-t border-white/10 p-3">
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={handleSignOut}
             className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-blue-100/90 hover:bg-white/10 hover:text-white"
           >
             <LogOut className="h-4 w-4 shrink-0" />
@@ -336,13 +388,35 @@ export default function StudentDashboard({
               />
             </div>
 
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-            >
-              <Bell className="h-4 w-4" />
-            </button>
+            <div className="relative" ref={notifRef}>
+  <button
+    type="button"
+    onClick={() => setNotificationsOpen((prev) => !prev)}
+    aria-expanded={notificationsOpen}
+    aria-label="Notifications"
+    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+  >
+    <Bell className="h-4 w-4" />
+  </button>
+
+  {notificationsOpen && (
+    <div className="absolute right-0 z-50 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
+      <div className="border-b border-slate-100 pb-2.5">
+        <p className="text-sm font-bold text-slate-900">Notifications</p>
+        <p className="text-xs text-slate-400">You&apos;re all caught up</p>
+      </div>
+      <div className="flex flex-col items-center justify-center px-3 py-8 text-center">
+        <Bell className="h-6 w-6 text-slate-300" />
+        <p className="mt-2.5 text-xs font-semibold text-slate-700">
+          No notifications yet
+        </p>
+        <p className="mt-1 text-[11px] text-slate-400">
+          New activity will appear here automatically.
+        </p>
+      </div>
+    </div>
+  )}
+</div>
 
             <div className="flex items-center gap-2.5 pl-1">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#c8232c] text-xs font-bold text-white">

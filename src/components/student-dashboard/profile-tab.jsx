@@ -16,8 +16,12 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
+import { useAuth } from "../../context/use-auth";
 
 export function ProfileTab({ student, summary }) {
+  const { updateProfile } = useAuth();
+const [isSaving, setIsSaving] = useState(false);
+const [profileError, setProfileError] = useState('');
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(student?.fullName || "jane doe");
   const [phoneNumber, setPhoneNumber] = useState(student?.phoneNumber || "");
@@ -32,12 +36,40 @@ export function ProfileTab({ student, summary }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState("");
 
-  const handleSaveProfile = (e) => {
-    e.preventDefault();
+  const handleSaveProfile = async (e) => {
+  e.preventDefault();
+
+  if (isSaving) return;
+
+  setIsSaving(true);
+  setProfileError('');
+
+  try {
+    const updatedProfile = await updateProfile({
+      displayName: fullName.trim(),
+      phoneNumber: phoneNumber.trim(),
+      location: location.trim(),
+    });
+
+    const savedName =
+      updatedProfile.learnerProfile?.displayName || fullName.trim();
+
+    setFullName(savedName);
+    setPhoneNumber(updatedProfile.phoneNumber || '');
+    setLocation(updatedProfile.learnerProfile?.location || '');
+
     setEditing(false);
     setProfileSaved(true);
-    setTimeout(() => setProfileSaved(false), 2000);
-  };
+
+    setTimeout(() => setProfileSaved(false), 2500);
+  } catch (err) {
+    setProfileError(
+      err.message || 'Could not update your profile. Please try again.'
+    );
+  } finally {
+    setIsSaving(false);
+  }
+};
 
   const handlePasswordSubmit = (e) => {
     e.preventDefault();
@@ -137,7 +169,7 @@ export function ProfileTab({ student, summary }) {
                   <input
                     type="email"
                     disabled
-                    value={student?.email || "aishatejay@gmail.com"}
+                   value={student?.email || ""}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm text-slate-600"
                   />
                 </div>
@@ -177,11 +209,12 @@ export function ProfileTab({ student, summary }) {
             {editing && (
               <div className="mt-5 flex items-center gap-3">
                 <button
-                  type="submit"
-                  className="rounded-xl bg-[#15398d] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#102c6e]"
-                >
-                  Save Changes
-                </button>
+  type="submit"
+  disabled={isSaving}
+  className="rounded-xl bg-[#15398d] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#102c6e] disabled:opacity-60"
+>
+  {isSaving ? 'Saving...' : 'Save Changes'}
+</button>
               </div>
             )}
             {profileSaved && (
@@ -190,6 +223,11 @@ export function ProfileTab({ student, summary }) {
               </p>
             )}
           </form>
+          {profileError && (
+  <p role="alert" className="mt-3 text-xs font-semibold text-red-600">
+    {profileError}
+  </p>
+)}
 
           <form
             onSubmit={handlePasswordSubmit}

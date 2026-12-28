@@ -1,20 +1,84 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, User, Mail, Lock, Eye, EyeOff, Check } from 'lucide-react';
+import { useAuth } from '../context/use-auth';
 
 export default function Signup() {
+  const { signup, error } = useAuth();
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState('');
+const [emailSent, setEmailSent] = useState(false);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!agreed) return;
-    // Connect to your registration API endpoint here
-  };
 
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (!agreed || isSubmitting) return;
+
+  setIsSubmitting(true);
+
+  try {
+    const response = await signup(
+      fullName.trim(),
+      email.trim(),
+      password
+    );
+
+    setRegisteredEmail(email.trim());
+    setEmailSent(response?.emailSent === true);
+  } catch (err) {
+    console.error('Signup failed:', err);
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+
+if (registeredEmail) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#F8F9FB] via-[#F7F8FC] to-[#F1F5FB] px-6 py-10">
+      <div className="w-full max-w-md rounded-3xl border border-gray-100 bg-white p-8 text-center shadow-lg sm:p-10">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-50">
+          <Mail className="h-7 w-7 text-[#A80D0D]" />
+        </div>
+
+        <h1 className="mt-6 text-2xl font-extrabold text-gray-900">
+          {emailSent ? 'Check your email' : 'Account created'}
+        </h1>
+
+        <p className="mt-3 text-sm leading-relaxed text-gray-500">
+          {emailSent
+            ? 'We have sent a verification link to:'
+            : 'Your account has been created, but we could not send the verification email right now.'}
+        </p>
+
+        <p className="mt-3 break-all font-semibold text-[#132247]">
+          {registeredEmail}
+        </p>
+
+        {emailSent && (
+          <p className="mt-4 text-sm leading-relaxed text-gray-500">
+            Please open the email and click the verification link to activate
+            your account. You will then be able to sign in.
+          </p>
+        )}
+
+        <Link
+          to="/login"
+          className="mt-7 inline-block w-full rounded-xl bg-[#A80D0D] py-3 text-sm font-bold text-white transition-colors hover:bg-[#8A0A0A]"
+        >
+          Go to Login
+        </Link>
+      </div>
+    </div>
+  );
+}
+  
   return (
     <div className="flex min-h-screen w-full flex-col justify-between bg-gradient-to-br from-[#F8F9FB] via-[#F7F8FC] to-[#F1F5FB] px-6 py-6 sm:px-10 lg:px-16">
       {/* Minimal Top Brand Header */}
@@ -76,6 +140,7 @@ export default function Signup() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Enter your full name"
+                    disabled={isSubmitting}
                     className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-[#A80D0D] focus:ring-2 focus:ring-red-100"
                   />
                 </div>
@@ -98,6 +163,7 @@ export default function Signup() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
+                    disabled={isSubmitting}
                     className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-[#A80D0D] focus:ring-2 focus:ring-red-100"
                   />
                 </div>
@@ -114,14 +180,17 @@ export default function Signup() {
                 <div className="relative mt-2">
                   <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                   <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Create a strong password"
-                    className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-10 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-[#A80D0D] focus:ring-2 focus:ring-red-100"
-                  />
+  id="password"
+  type={showPassword ? 'text' : 'password'}
+  required
+  minLength={12}
+  maxLength={128}
+  value={password}
+  onChange={(e) => setPassword(e.target.value)}
+  placeholder="Create a strong password"
+  disabled={isSubmitting}
+  className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-10 text-sm text-gray-900 placeholder-gray-400 outline-none transition-colors focus:border-[#A80D0D] focus:ring-2 focus:ring-red-100"
+/>
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
@@ -166,15 +235,23 @@ export default function Signup() {
                   </span>
                 </label>
               </div>
+              {error && (
+  <div
+    role="alert"
+    className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700"
+  >
+    {error}
+  </div>
+)}
 
               {/* Submit Button */}
               <button
-                type="submit"
-                disabled={!agreed}
-                className="mt-2 w-full rounded-xl bg-[#A80D0D] py-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#8A0A0A] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
-              >
-                Create Account
-              </button>
+  type="submit"
+  disabled={!agreed || isSubmitting}
+  className="mt-2 w-full rounded-xl bg-[#A80D0D] py-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#8A0A0A] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+>
+  {isSubmitting ? 'Creating account...' : 'Create Account'}
+</button>
             </form>
 
             {/* Footer Link */}

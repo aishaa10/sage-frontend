@@ -1,46 +1,14 @@
-import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, FileText, FolderOpen, PlayCircle } from "lucide-react";
 
-function buildCurriculumFromCourse(course) {
-  if (Array.isArray(course.modules) && course.modules.length > 0) {
-    return course.modules;
-  }
-
-  const totalLessons = Math.max(1, Number(course.lessonsCount) || 1);
-  const completedCount = Math.min(
-    totalLessons,
-    Number(course.completedLessonsCount) || 0
-  );
-
-  const lessons = Array.from({ length: totalLessons }, (_, idx) => {
-    const lessonNumber = idx + 1;
-    return {
-      id: `${course.courseId || course.id}-lesson-${lessonNumber}`,
-      title: `Lesson ${lessonNumber}: ${course.title} Overview`,
-      durationMinutes: 5,
-      completed: idx < completedCount,
-      summary:
-        course.summary ||
-        `Core concepts, walkthroughs, and practical exercises for ${course.title}.`,
-      notes: "",
-      resources: [
-        {
-          id: `res-${lessonNumber}-1`,
-          name: `${course.title} — Study Guide & Slides`,
-          type: "PDF / Notes",
-        },
-      ],
-    };
-  });
-
-  return [
-    {
-      id: `${course.courseId || course.id}-mod-1`,
-      title: "Module 1: Course Foundations",
-      lessons,
-    },
-  ];
-}
+import { useState } from "react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  FolderOpen,
+  PlayCircle,
+} from "lucide-react";
 
 export function CoursePlayerTab({
   course,
@@ -48,37 +16,63 @@ export function CoursePlayerTab({
   onToggleLessonComplete,
   onSaveLessonNote,
 }) {
-  const modules = useMemo(() => buildCurriculumFromCourse(course), [course]);
-  const flatLessons = useMemo(
-    () => modules.flatMap((mod) => mod.lessons || []),
-    [modules]
+  // Use only the real modules and lessons returned by the backend.
+  const modules = course.modules || [];
+
+  const flatLessons = modules.flatMap(
+    (module) => module.lessons || []
+  );
+
+  // Restore the last saved lesson when available.
+  const initialLessonId =
+    course.resumeLessonId || flatLessons[0]?.id || "";
+
+  const initialLesson = flatLessons.find(
+    (lesson) => lesson.id === initialLessonId
   );
 
   const [activeLessonId, setActiveLessonId] = useState(
-    () => flatLessons[0]?.id || ""
+    initialLessonId
   );
-  const [subTab, setSubTab] = useState("lesson"); // "lesson" | "notes" | "resources"
+
+  const [subTab, setSubTab] = useState("lesson");
+
   const [openModuleIds, setOpenModuleIds] = useState(() =>
-    modules.map((m) => m.id)
+    modules.map((module) => module.id)
   );
-  const [noteDraft, setNoteDraft] = useState("");
+
+  const [noteDraft, setNoteDraft] = useState(
+    initialLesson?.notes || ""
+  );
+
   const [savedNotice, setSavedNotice] = useState(false);
 
+  // Find the selected lesson.
   const activeIndex = Math.max(
     0,
-    flatLessons.findIndex((l) => l.id === activeLessonId)
+    flatLessons.findIndex(
+      (lesson) => lesson.id === activeLessonId
+    )
   );
-  const activeLesson = flatLessons[activeIndex] || flatLessons[0];
 
-  const completedLessonsCount = flatLessons.filter((l) => l.completed).length;
+  const activeLesson =
+    flatLessons[activeIndex] || flatLessons[0];
+
+  // These values come from the backend's course progress endpoint.
+  const completedLessonsCount =
+    Number(course.completedLessonsCount) || 0;
+
   const progressPercent =
-    flatLessons.length === 0
-      ? 0
-      : Math.round((completedLessonsCount / flatLessons.length) * 100);
+    Number(course.progressPercent) || 0;
 
-  const toggleModule = (modId) => {
-    setOpenModuleIds((prev) =>
-      prev.includes(modId) ? prev.filter((id) => id !== modId) : [...prev, modId]
+  const totalRequiredLessons =
+    Number(course.lessonsCount) || flatLessons.length;
+
+  const toggleModule = (moduleId) => {
+    setOpenModuleIds((previous) =>
+      previous.includes(moduleId)
+        ? previous.filter((id) => id !== moduleId)
+        : [...previous, moduleId]
     );
   };
 
@@ -101,20 +95,38 @@ export function CoursePlayerTab({
   };
 
   const handleMarkCompleted = () => {
-    if (!activeLesson) return;
-    onToggleLessonComplete?.(course.courseId || course.id, activeLesson.id);
+    if (!activeLesson || activeLesson.completed) return;
+
+    onToggleLessonComplete?.(
+      course.courseId || course.id,
+      activeLesson.id
+    );
   };
 
-  const handleNoteSave = (e) => {
-    e.preventDefault();
+  const handleNoteSave = async (event) => {
+    event.preventDefault();
+
     if (!activeLesson) return;
-    onSaveLessonNote?.(course.courseId || course.id, activeLesson.id, noteDraft);
-    setSavedNotice(true);
+
+    try {
+      await onSaveLessonNote?.(
+        course.courseId || course.id,
+        activeLesson.id,
+        noteDraft
+      );
+
+      setSavedNotice(true);
+    } catch {
+      setSavedNotice(false);
+    }
   };
 
-  const formatLevel = (lvl) => {
-    if (!lvl || lvl === "ALL_LEVELS") return "All Levels";
-    return lvl.charAt(0) + lvl.slice(1).toLowerCase();
+  const formatLevel = (level) => {
+    if (!level || level === "ALL_LEVELS") {
+      return "All Levels";
+    }
+
+    return level.charAt(0) + level.slice(1).toLowerCase();
   };
 
   if (!activeLesson) {
@@ -123,6 +135,7 @@ export function CoursePlayerTab({
         <p className="text-sm font-semibold text-slate-800">
           No lessons available for this course yet.
         </p>
+
         <button
           type="button"
           onClick={onBack}
@@ -158,13 +171,16 @@ export function CoursePlayerTab({
                 <span className="rounded bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-[#15398d]">
                   {course.category || "Course"}
                 </span>
+
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
                   {formatLevel(course.level)}
                 </span>
               </div>
+
               <h2 className="mt-1 text-lg font-bold text-slate-900">
                 {course.title}
               </h2>
+
               <p className="text-xs text-slate-500">
                 By {course.instructorName || "Instructor"}
               </p>
@@ -175,10 +191,13 @@ export function CoursePlayerTab({
             <p className="text-xs font-semibold text-slate-700">
               {progressPercent}% completed
             </p>
+
             <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
               <div
                 className="h-full rounded-full bg-[#c8232c] transition-all"
-                style={{ width: `${progressPercent}%` }}
+                style={{
+                  width: `${progressPercent}%`,
+                }}
               />
             </div>
           </div>
@@ -191,12 +210,25 @@ export function CoursePlayerTab({
           {/* Sub-navigation Tabs */}
           <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
             {[
-              { id: "lesson", label: "Lesson", icon: PlayCircle },
-              { id: "notes", label: "Notes", icon: FileText },
-              { id: "resources", label: "Resources", icon: FolderOpen },
+              {
+                id: "lesson",
+                label: "Lesson",
+                icon: PlayCircle,
+              },
+              {
+                id: "notes",
+                label: "Notes",
+                icon: FileText,
+              },
+              {
+                id: "resources",
+                label: "Resources",
+                icon: FolderOpen,
+              },
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = subTab === tab.id;
+
               return (
                 <button
                   key={tab.id}
@@ -215,42 +247,49 @@ export function CoursePlayerTab({
             })}
           </div>
 
+          {/* Lesson Tab */}
           {subTab === "lesson" && (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               {/* Video / Media Stage */}
-              <div className="relative aspect-video w-full overflow-hidden bg-[#070B14]">
-  <iframe
-    title={activeLesson.title}
-    src={
-      activeLesson.videoUrl ||
-      "https://www.youtube.com/embed/-4P3MTbaBUM?si=Eiz-Yg_VZLelINvk" 
-    }
-    className="h-full w-full"
-    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-    allowFullScreen
-  />
-</div>
+              <div className="flex aspect-video w-full flex-col items-center justify-center bg-[#070B14] px-6 text-center text-white">
+                <PlayCircle className="mb-3 h-12 w-12 text-white/60" />
+
+                <p className="text-sm font-semibold">
+                  Lesson media is not available yet
+                </p>
+
+                <p className="mt-2 max-w-sm text-xs leading-relaxed text-white/60">
+                  The lesson content is available below. Video or audio
+                  material will appear here when it has been uploaded.
+                </p>
+              </div>
 
               {/* Lesson Controls & Details */}
               <div className="space-y-4 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                   <div className="text-xs text-slate-500">
                     Lesson {activeIndex + 1} of {flatLessons.length} ·{" "}
-                    {activeLesson.durationMinutes || 5} min
+                    {activeLesson.durationMinutes
+                      ? `${activeLesson.durationMinutes} min`
+                      : "Duration unavailable"}
                   </div>
 
                   <button
                     type="button"
                     onClick={handleMarkCompleted}
+                    disabled={activeLesson.completed}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
                       activeLesson.completed
-                        ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                        ? "cursor-not-allowed bg-emerald-600 text-white"
                         : "bg-[#c8232c] text-white hover:bg-[#b01d25]"
                     }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
+
                     <span>
-                      {activeLesson.completed ? "Completed" : "Mark as Completed"}
+                      {activeLesson.completed
+                        ? "Completed"
+                        : "Mark as Completed"}
                     </span>
                   </button>
                 </div>
@@ -259,8 +298,10 @@ export function CoursePlayerTab({
                   <h3 className="text-lg font-bold text-slate-900">
                     {activeLesson.title}
                   </h3>
+
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                    {activeLesson.summary}
+                    {activeLesson.summary ||
+                      "No additional lesson description is available yet."}
                   </p>
                 </div>
 
@@ -287,31 +328,40 @@ export function CoursePlayerTab({
             </div>
           )}
 
+          {/* Notes Tab */}
           {subTab === "notes" && (
             <form
               onSubmit={handleNoteSave}
               className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
             >
               <div>
-                <h3 className="text-base font-bold text-slate-900">Lesson Notes</h3>
+                <h3 className="text-base font-bold text-slate-900">
+                  Lesson Notes
+                </h3>
+
                 <p className="text-xs text-slate-500">
                   Jot down key takeaways for {activeLesson.title}.
                 </p>
               </div>
+
               <textarea
                 rows={7}
                 value={noteDraft}
-                onChange={(e) => {
-                  setNoteDraft(e.target.value);
+                onChange={(event) => {
+                  setNoteDraft(event.target.value);
                   setSavedNotice(false);
                 }}
                 placeholder="Write your notes here..."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800"
               />
+
               <div className="flex items-center justify-between">
                 <span className="text-xs text-emerald-600">
-                  {savedNotice ? "Note saved for this lesson." : ""}
+                  {savedNotice
+                    ? "Note saved for this lesson."
+                    : ""}
                 </span>
+
                 <button
                   type="submit"
                   className="rounded-lg bg-[#15398d] px-4 py-2 text-xs font-semibold text-white hover:bg-[#102b6b]"
@@ -322,28 +372,45 @@ export function CoursePlayerTab({
             </form>
           )}
 
+          {/* Resources Tab */}
           {subTab === "resources" && (
             <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h3 className="text-base font-bold text-slate-900">Lesson Resources</h3>
+              <h3 className="text-base font-bold text-slate-900">
+                Lesson Resources
+              </h3>
+
               <p className="text-xs text-slate-500">
                 Supplementary files and reference material for this lesson.
               </p>
-              <div className="divide-y divide-slate-100 pt-2">
-                {(activeLesson.resources || []).map((res) => (
-                  <div
-                    key={res.id}
-                    className="flex items-center justify-between py-3 text-xs"
-                  >
-                    <div>
-                      <p className="font-semibold text-slate-800">{res.name}</p>
-                      <p className="text-[11px] text-slate-400">{res.type}</p>
+
+              {(activeLesson.resources || []).length > 0 ? (
+                <div className="divide-y divide-slate-100 pt-2">
+                  {activeLesson.resources.map((resource) => (
+                    <div
+                      key={resource.id}
+                      className="flex items-center justify-between py-3 text-xs"
+                    >
+                      <div>
+                        <p className="font-semibold text-slate-800">
+                          {resource.name}
+                        </p>
+
+                        <p className="text-[11px] text-slate-400">
+                          {resource.type}
+                        </p>
+                      </div>
+
+                      <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-600">
+                        Available
+                      </span>
                     </div>
-                    <span className="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-600">
-                      Available
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-lg bg-slate-50 p-4 text-xs text-slate-500">
+                  No resources have been uploaded for this lesson yet.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -351,27 +418,32 @@ export function CoursePlayerTab({
         {/* Right Curriculum Sidebar */}
         <aside className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-900">Course Content</h3>
+            <h3 className="text-sm font-bold text-slate-900">
+              Course Content
+            </h3>
+
             <p className="mt-1 text-xs text-slate-500">
-              {progressPercent}% complete · {completedLessonsCount} of {flatLessons.length}{" "}
-              lessons
+              {progressPercent}% complete · {completedLessonsCount} of{" "}
+              {totalRequiredLessons} required lessons
             </p>
           </div>
 
           <div className="mt-3 space-y-3">
-            {modules.map((mod) => {
-              const isOpen = openModuleIds.includes(mod.id);
+            {modules.map((module) => {
+              const isOpen = openModuleIds.includes(module.id);
+
               return (
                 <div
-                  key={mod.id}
+                  key={module.id}
                   className="overflow-hidden rounded-xl border border-slate-200"
                 >
                   <button
                     type="button"
-                    onClick={() => toggleModule(mod.id)}
+                    onClick={() => toggleModule(module.id)}
                     className="flex w-full items-center justify-between bg-slate-50 px-3 py-2.5 text-left text-xs font-bold text-slate-800"
                   >
-                    <span>{mod.title}</span>
+                    <span>{module.title}</span>
+
                     {isOpen ? (
                       <ChevronUp className="h-4 w-4 text-slate-500" />
                     ) : (
@@ -381,8 +453,10 @@ export function CoursePlayerTab({
 
                   {isOpen && (
                     <div className="divide-y divide-slate-100">
-                      {(mod.lessons || []).map((lesson, idx) => {
-                        const selected = lesson.id === activeLesson.id;
+                      {(module.lessons || []).map((lesson, index) => {
+                        const selected =
+                          lesson.id === activeLesson.id;
+
                         return (
                           <button
                             key={lesson.id}
@@ -395,8 +469,9 @@ export function CoursePlayerTab({
                             }`}
                           >
                             <span className="truncate">
-                              {idx + 1}. {lesson.title}
+                              {index + 1}. {lesson.title}
                             </span>
+
                             <span
                               className={`shrink-0 text-[11px] ${
                                 lesson.completed
@@ -404,7 +479,11 @@ export function CoursePlayerTab({
                                   : "text-slate-400"
                               }`}
                             >
-                              {lesson.completed ? "✓" : `${lesson.durationMinutes || 5}m`}
+                              {lesson.completed
+                                ? "✓"
+                                : lesson.durationMinutes
+                                  ? `${lesson.durationMinutes}m`
+                                  : "—"}
                             </span>
                           </button>
                         );

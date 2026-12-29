@@ -1,5 +1,10 @@
 
-import { Routes, Route, useNavigate} from 'react-router-dom';
+import {
+  Routes,
+  Route,
+  useNavigate,
+  Navigate,
+} from 'react-router-dom';
 import { useEffect } from 'react';
 
 import { CartProvider } from './context/cart-context';
@@ -31,6 +36,7 @@ import BecomeAnInstructorPage from './pages/become-an-instructor';
 import PricingPage from './pages/pricing';
 import FaqsPage from './pages/faqs';
 import VerifyEmail from './pages/verify-email';
+import ResetPassword from './pages/reset-password';
 
 
 // Normalize course data for the student dashboard
@@ -139,6 +145,86 @@ function StudentDashboardRoute() {
   );
 }
 
+// Protect routes based on the user's assigned roles
+function RoleGuard({ allowedRoles, children }) {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="p-8 text-center">
+        Checking your account...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const userRoles = Array.isArray(user.roles) ? user.roles : [];
+
+  const hasPermission = allowedRoles.some((role) =>
+    userRoles.includes(role)
+  );
+
+  if (!hasPermission) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-8 text-center">
+        <h1 className="text-2xl font-bold mb-3">
+          Access denied
+        </h1>
+
+        <p className="mb-5 text-gray-600">
+          Your account does not have permission to access this page.
+        </p>
+
+        <a
+          href="/"
+          className="text-blue-600 underline"
+        >
+          Return to homepage
+        </a>
+      </div>
+    );
+  }
+
+  return children;
+}
+
+// Temporary dashboard while the full role-specific dashboard is built
+function RoleDashboardPlaceholder({ title }) {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  const handleSignOut = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center p-8 text-center">
+      <h1 className="text-3xl font-bold mb-3">
+        {title}
+      </h1>
+
+      <p className="text-gray-600 mb-2">
+        Welcome, {user.email}
+      </p>
+
+      <p className="text-gray-500 mb-6">
+        Your account has the correct permissions.
+        This dashboard is currently being developed.
+      </p>
+
+      <button
+        onClick={handleSignOut}
+        className="px-6 py-3 rounded-lg bg-black text-white"
+      >
+        Sign out
+      </button>
+    </main>
+  );
+}
 
 // Main App component
 export default function App() {
@@ -154,15 +240,46 @@ export default function App() {
             <Route path="/get-started" element={<Signup />} />
             <Route path="/register" element={<Signup />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
-            <Route
-              path="/dashboard"
-              element={<StudentDashboardRoute />}
-            />
-            <Route
-              path="/student-dashboard"
-              element={<StudentDashboardRoute />}
-            />
+            {/* Learner dashboard */}
+<Route
+  path="/dashboard"
+  element={
+    <RoleGuard allowedRoles={['LEARNER']}>
+      <StudentDashboardRoute />
+    </RoleGuard>
+  }
+/>
+
+<Route
+  path="/student-dashboard"
+  element={
+    <RoleGuard allowedRoles={['LEARNER']}>
+      <StudentDashboardRoute />
+    </RoleGuard>
+  }
+/>
+
+{/* Instructor dashboard */}
+<Route
+  path="/instructor-dashboard"
+  element={
+    <RoleGuard allowedRoles={['INSTRUCTOR']}>
+      <RoleDashboardPlaceholder title="Instructor Dashboard" />
+    </RoleGuard>
+  }
+/>
+
+{/* Admin dashboard */}
+<Route
+  path="/admin-dashboard"
+  element={
+    <RoleGuard allowedRoles={['ADMIN']}>
+      <RoleDashboardPlaceholder title="Admin Dashboard" />
+    </RoleGuard>
+  }
+/>
 
             {/* Main Site Routes */}
             <Route

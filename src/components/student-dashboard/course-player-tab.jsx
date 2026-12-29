@@ -15,6 +15,7 @@ export function CoursePlayerTab({
   onBack,
   onToggleLessonComplete,
   onSaveLessonNote,
+  onSelectLesson,
 }) {
   // Use only the real modules and lessons returned by the backend.
   const modules = course.modules || [];
@@ -76,12 +77,17 @@ export function CoursePlayerTab({
     );
   };
 
+  
   const selectLesson = (lesson) => {
-    setActiveLessonId(lesson.id);
-    setNoteDraft(lesson.notes || "");
-    setSavedNotice(false);
-  };
+  setActiveLessonId(lesson.id);
+  setNoteDraft(lesson.notes || "");
+  setSavedNotice(false);
 
+  onSelectLesson?.(
+    course.courseId || course.id,
+    lesson.id
+  );
+};
   const handlePrev = () => {
     if (activeIndex > 0) {
       selectLesson(flatLessons[activeIndex - 1]);

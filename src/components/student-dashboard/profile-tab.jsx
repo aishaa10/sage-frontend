@@ -19,9 +19,9 @@ import {
 import { useAuth } from "../../context/use-auth";
 
 export function ProfileTab({ student, summary }) {
-  const { updateProfile } = useAuth();
-const [isSaving, setIsSaving] = useState(false);
-const [profileError, setProfileError] = useState('');
+  const { updateProfile, changePassword } = useAuth();
+  const [isSaving, setIsSaving] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [editing, setEditing] = useState(false);
   const [fullName, setFullName] = useState(student?.fullName || "jane doe");
   const [phoneNumber, setPhoneNumber] = useState(student?.phoneNumber || "");
@@ -35,57 +35,79 @@ const [profileError, setProfileError] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   const handleSaveProfile = async (e) => {
-  e.preventDefault();
-
-  if (isSaving) return;
-
-  setIsSaving(true);
-  setProfileError('');
-
-  try {
-    const updatedProfile = await updateProfile({
-      displayName: fullName.trim(),
-      phoneNumber: phoneNumber.trim(),
-      location: location.trim(),
-    });
-
-    const savedName =
-      updatedProfile.learnerProfile?.displayName || fullName.trim();
-
-    setFullName(savedName);
-    setPhoneNumber(updatedProfile.phoneNumber || '');
-    setLocation(updatedProfile.learnerProfile?.location || '');
-
-    setEditing(false);
-    setProfileSaved(true);
-
-    setTimeout(() => setProfileSaved(false), 2500);
-  } catch (err) {
-    setProfileError(
-      err.message || 'Could not update your profile. Please try again.'
-    );
-  } finally {
-    setIsSaving(false);
-  }
-};
-
-  const handlePasswordSubmit = (e) => {
     e.preventDefault();
-    if (!currentPassword || !newPassword) {
-      setPasswordMessage("Please fill in your current and new password.");
+
+    if (isSaving) return;
+
+    setIsSaving(true);
+    setProfileError("");
+
+    try {
+      const updatedProfile = await updateProfile({
+        displayName: fullName.trim(),
+        phoneNumber: phoneNumber.trim(),
+        location: location.trim(),
+      });
+
+      const savedName =
+        updatedProfile.learnerProfile?.displayName || fullName.trim();
+
+      setFullName(savedName);
+      setPhoneNumber(updatedProfile.phoneNumber || "");
+      setLocation(updatedProfile.learnerProfile?.location || "");
+
+      setEditing(false);
+      setProfileSaved(true);
+
+      setTimeout(() => setProfileSaved(false), 2500);
+    } catch (err) {
+      setProfileError(
+        err.message || "Could not update your profile. Please try again."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (isChangingPassword) return;
+    setPasswordMessage("");
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordMessage("Please fill in all password fields.");
       return;
     }
+
+    if (newPassword.length < 12) {
+      setPasswordMessage("Your new password must be at least 12 characters.");
+      return;
+    }
+
     if (newPassword !== confirmPassword) {
       setPasswordMessage("New password and confirmation do not match.");
       return;
     }
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setPasswordMessage("Password updated.");
-    setTimeout(() => setPasswordMessage(""), 2500);
+
+    setIsChangingPassword(true);
+
+    try {
+      const response = await changePassword(currentPassword, newPassword);
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPasswordMessage(response.message || "Password changed successfully.");
+    } catch (err) {
+      setPasswordMessage(
+        err.message || "Could not change your password. Please try again."
+      );
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   const learningMinutes = summary?.totalLearningMinutes ?? 0;
@@ -169,7 +191,7 @@ const [profileError, setProfileError] = useState('');
                   <input
                     type="email"
                     disabled
-                   value={student?.email || ""}
+                    value={student?.email || ""}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm text-slate-600"
                   />
                 </div>
@@ -206,15 +228,21 @@ const [profileError, setProfileError] = useState('');
               </div>
             </div>
 
+            {profileError && (
+              <p role="alert" className="mt-3 text-xs font-semibold text-red-600">
+                {profileError}
+              </p>
+            )}
+
             {editing && (
               <div className="mt-5 flex items-center gap-3">
                 <button
-  type="submit"
-  disabled={isSaving}
-  className="rounded-xl bg-[#15398d] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#102c6e] disabled:opacity-60"
->
-  {isSaving ? 'Saving...' : 'Save Changes'}
-</button>
+                  type="submit"
+                  disabled={isSaving}
+                  className="rounded-xl bg-[#15398d] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#102c6e] disabled:opacity-60"
+                >
+                  {isSaving ? "Saving..." : "Save Changes"}
+                </button>
               </div>
             )}
             {profileSaved && (
@@ -223,11 +251,6 @@ const [profileError, setProfileError] = useState('');
               </p>
             )}
           </form>
-          {profileError && (
-  <p role="alert" className="mt-3 text-xs font-semibold text-red-600">
-    {profileError}
-  </p>
-)}
 
           <form
             onSubmit={handlePasswordSubmit}
@@ -317,10 +340,11 @@ const [profileError, setProfileError] = useState('');
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#c8232c] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#b01d25]"
+                  disabled={isChangingPassword}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#c8232c] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#b01d25] disabled:opacity-60"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
-                  <span>Change Password</span>
+                  <span>{isChangingPassword ? 'Updating...' : 'Change Password'}</span>
                 </button>
               </div>
               {passwordMessage && (

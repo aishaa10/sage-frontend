@@ -4,7 +4,7 @@ import { ArrowLeft, User, Mail, Lock, Eye, EyeOff, Check } from 'lucide-react';
 import { useAuth } from '../context/use-auth';
 
 export default function Signup() {
-  const { signup, error } = useAuth();
+  const { signup, resendVerificationEmail, error } = useAuth();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -14,6 +14,31 @@ export default function Signup() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState('');
 const [emailSent, setEmailSent] = useState(false);
+const [isResending, setIsResending] = useState(false);
+const [resendMessage, setResendMessage] = useState('');
+const [resendError, setResendError] = useState('');
+
+const handleResendVerification = async () => {
+  if (!registeredEmail || isResending) return;
+
+  setIsResending(true);
+  setResendMessage('');
+  setResendError('');
+
+  try {
+    await resendVerificationEmail(registeredEmail);
+
+    setResendMessage(
+      'Your request has been received. If your account still needs verification, a new link will be sent. Please check your inbox and spam folder.'
+    );
+  } catch (err) {
+    setResendError(
+      err.message || 'We could not process your request. Please try again.'
+    );
+  } finally {
+    setIsResending(false);
+  }
+};
 
 
   const handleSubmit = async (e) => {
@@ -67,6 +92,33 @@ if (registeredEmail) {
             your account. You will then be able to sign in.
           </p>
         )}
+
+        <button
+  type="button"
+  onClick={handleResendVerification}
+  disabled={isResending}
+  className="mt-5 w-full rounded-xl border border-[#A80D0D] py-3 text-sm font-bold text-[#A80D0D] transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+>
+  {isResending ? 'Sending request...' : 'Resend verification email'}
+</button>
+
+{resendMessage && (
+  <p
+    role="status"
+    className="mt-3 rounded-xl bg-green-50 px-4 py-3 text-xs leading-relaxed text-green-700"
+  >
+    {resendMessage}
+  </p>
+)}
+
+{resendError && (
+  <p
+    role="alert"
+    className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-xs text-red-700"
+  >
+    {resendError}
+  </p>
+)}
 
         <Link
           to="/login"

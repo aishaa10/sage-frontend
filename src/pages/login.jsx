@@ -1,17 +1,43 @@
-
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/use-auth';
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login, error } = useAuth();
+  const { login, resendVerificationEmail, error } = useAuth();
+  const location = useLocation();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showResendVerification, setShowResendVerification] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
+  const [resendError, setResendError] = useState('');
+
+  const handleResendVerification = async () => {
+    if (!email.trim() || isResending) return;
+
+    setIsResending(true);
+    setResendMessage('');
+    setResendError('');
+
+    try {
+      await resendVerificationEmail(email);
+
+      setResendMessage(
+        'Your request has been received. If your account needs verification, a new link will be sent.'
+      );
+    } catch (err) {
+      setResendError(
+        err.message || 'We could not process your request. Please try again.'
+      );
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,24 +45,32 @@ export default function Login() {
     if (isSubmitting) return;
 
     setIsSubmitting(true);
+    setShowResendVerification(false);
+    setResendMessage('');
+    setResendError('');
 
     try {
       const loggedInUser = await login(email, password);
-const roles = loggedInUser.roles || [];
+      const returnTo = location.state?.from;
 
-if (roles.includes('LEARNER')) {
-  navigate('/dashboard', { replace: true });
-} else if (roles.includes('INSTRUCTOR')) {
-  navigate('/instructor-dashboard', { replace: true });
-} else if (roles.includes('ADMIN')) {
-  navigate('/admin-dashboard', { replace: true });
-} else {
-  navigate('/', { replace: true });
-}
-    
+      if (returnTo) {
+        navigate(returnTo, { replace: true });
+      } else {
+        const roles = loggedInUser?.roles || [];
+
+        if (roles.includes('LEARNER')) {
+          navigate('/dashboard', { replace: true });
+        } else if (roles.includes('INSTRUCTOR')) {
+          navigate('/instructor-dashboard', { replace: true });
+        } else if (roles.includes('ADMIN')) {
+          navigate('/admin-dashboard', { replace: true });
+        } else {
+          navigate('/', { replace: true });
+        }
+      }
     } catch (err) {
-      // The authentication context already stores the error.
       console.error('Login failed:', err);
+      setShowResendVerification(err?.code === 'EMAIL_NOT_VERIFIED');
     } finally {
       setIsSubmitting(false);
     }
@@ -44,7 +78,6 @@ if (roles.includes('LEARNER')) {
 
   return (
     <div className="flex min-h-screen w-full flex-col justify-between bg-gradient-to-br from-[#F8F9FB] via-[#F7F8FC] to-[#F1F5FB] px-6 py-6 sm:px-10 lg:px-16">
-
       {/* Minimal Top Brand Header */}
       <header className="mx-auto w-full max-w-[1280px]">
         <Link
@@ -58,10 +91,8 @@ if (roles.includes('LEARNER')) {
       {/* Center Split Card */}
       <main className="mx-auto my-8 w-full max-w-[1000px]">
         <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-[0_12px_40px_-15px_rgba(15,23,42,0.08)] md:grid-cols-12">
-
           {/* Left Form Column */}
           <div className="p-7 sm:p-10 lg:p-12 md:col-span-6">
-
             {/* Back Arrow */}
             <Link
               to="/"
@@ -89,7 +120,6 @@ if (roles.includes('LEARNER')) {
 
             {/* Login Form */}
             <form onSubmit={handleSubmit} className="mt-7 space-y-5">
-
               {/* Email Field */}
               <div>
                 <label
@@ -161,6 +191,40 @@ if (roles.includes('LEARNER')) {
                   </Link>
                 </div>
               </div>
+
+              {/* Email Verification Notice */}
+              {showResendVerification && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <p className="text-sm font-semibold text-amber-900">
+                    Verify your email address
+                  </p>
+
+                  <p className="mt-1 text-xs leading-relaxed text-amber-800">
+                    You need to verify your email before signing in. You can request a new verification link below.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={isResending || !email.trim()}
+                    className="mt-3 rounded-lg bg-[#A80D0D] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#8A0A0A] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isResending ? 'Sending request...' : 'Resend verification email'}
+                  </button>
+
+                  {resendMessage && (
+                    <p role="status" className="mt-3 text-xs text-green-700">
+                      {resendMessage}
+                    </p>
+                  )}
+
+                  {resendError && (
+                    <p role="alert" className="mt-3 text-xs text-red-700">
+                      {resendError}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Login Error */}
               {error && (

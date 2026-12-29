@@ -37,6 +37,7 @@ import PricingPage from './pages/pricing';
 import FaqsPage from './pages/faqs';
 import VerifyEmail from './pages/verify-email';
 import ResetPassword from './pages/reset-password';
+import PaymentReturn from './pages/payment-return';
 
 
 // Normalize course data for the student dashboard
@@ -97,7 +98,7 @@ const normalizedCourses = ALL_COURSES.map((course) => {
 
 function StudentDashboardRoute() {
   const navigate = useNavigate();
-  const { user, isLoading, logout } = useAuth();
+  const { user, accessToken, isLoading, logout } = useAuth();
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -136,13 +137,14 @@ function StudentDashboardRoute() {
   };
 
   return (
-    <StudentDashboard
-      student={student}
-      catalogCourses={normalizedCourses}
-      initialEnrollments={[]}
-      onSignOut={handleSignOut}
-    />
-  );
+  <StudentDashboard
+    student={student}
+    catalogCourses={normalizedCourses}
+    initialEnrollments={[]}
+    accessToken={accessToken}
+    onSignOut={handleSignOut}
+  />
+);
 }
 
 // Protect routes based on the user's assigned roles
@@ -242,6 +244,7 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/payment/return" element={<PaymentReturn />} />
             {/* Learner dashboard */}
 <Route
   path="/dashboard"

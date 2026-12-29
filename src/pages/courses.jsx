@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Award,
   MonitorPlay,
@@ -14,54 +15,131 @@ import {
   MessageSquare,
   LayoutGrid,
   List,
-  Star,
   Clock,
   ShieldCheck,
 } from 'lucide-react';
-import { ALL_COURSES } from '../data/courses';
-import { useCart } from '../context/use-cart';
 
-const courseCategories = [
-  'Business',
-  'Cloud Computing',
-  'Cybersecurity',
-  'Data Analysis & Analytics',
-  'Frontend Development',
-  'Fullstack Development',
-  'UI/UX Design',
-];
+import { apiRequest } from '../services/api';
 
 export default function Courses() {
-  const navigate = useNavigate();
-  const { addToCart, isInCart } = useCart();
-
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [viewMode, setViewMode] = useState('grid');
 
-  const formatNaira = (amount) => `₦${Number(amount || 0).toLocaleString('en-NG')}`;
+  const [courses, setCourses] = useState([]);
+  const [courseCategories, setCourseCategories] = useState([]);
+  const [totalCourses, setTotalCourses] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
-  const filteredCourses = ALL_COURSES.filter((course) => {
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadCatalogue() {
+      try {
+        setIsLoading(true);
+        setLoadError('');
+
+        const [courseData, categoryData] = await Promise.all([
+          apiRequest('/api/v1/courses?page=1&limit=50'),
+          apiRequest('/api/v1/categories'),
+        ]);
+
+        if (!isMounted) return;
+
+        setCourses(courseData.courses || []);
+        setTotalCourses(courseData.total ?? courseData.courses?.length ?? 0);
+        setCourseCategories(categoryData.categories || []);
+      } catch (error) {
+        if (isMounted) {
+          setLoadError(error.message || 'Unable to load courses.');
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadCatalogue();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [retryCount]);
+
+  const formatPrice = (amount, currency = 'NGN') => {
+    const numericAmount = Number(amount || 0);
+
+    if (currency === 'NGN') {
+      return `₦${numericAmount.toLocaleString('en-NG')}`;
+    }
+
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency,
+    }).format(numericAmount);
+  };
+
+  const formatLevel = (level) => {
+    if (!level) return '';
+
+    return level
+      .toLowerCase()
+      .replaceAll('_', ' ')
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  };
+
+  const formatDuration = (minutes) => {
+    if (!minutes) return 'Duration not specified';
+
+    if (minutes < 60) {
+      return `${minutes} minutes`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+
+    return remainingMinutes
+      ? `${hours}h ${remainingMinutes}m`
+      : `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  };
+
+  const filteredCourses = courses.filter((course) => {
     const matchesCategory =
       selectedCategory === 'All' ||
-      course.category.toLowerCase() === selectedCategory.toLowerCase();
+      course.category?.slug === selectedCategory;
 
     const query = searchQuery.trim().toLowerCase();
+
     const matchesSearch =
       !query ||
-      course.title.toLowerCase().includes(query) ||
-      course.instructor.toLowerCase().includes(query) ||
-      course.category.toLowerCase().includes(query);
+      course.title?.toLowerCase().includes(query) ||
+      course.instructor?.displayName?.toLowerCase().includes(query) ||
+      course.category?.name?.toLowerCase().includes(query) ||
+      course.description?.toLowerCase().includes(query);
 
     return matchesCategory && matchesSearch;
   });
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    const catalogueEl = document.getElementById('course-catalogue');
-    if (catalogueEl) {
-      catalogueEl.scrollIntoView({ behavior: 'smooth' });
-    }
+  const handleSearch = (event) => {
+    event.preventDefault();
+
+    document
+      .getElementById('course-catalogue')
+      ?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('All');
+  };
+
+  const scrollToCatalogue = () => {
+    document
+      .getElementById('course-catalogue')
+      ?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -88,7 +166,6 @@ export default function Courses() {
       {/* 2. Courses Hero Section */}
       <section className="w-full bg-gradient-to-br from-[#FDF8F8] via-[#FAF7FA] to-[#F3F6FC] px-6 py-12 sm:px-8 lg:px-16 lg:py-16">
         <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-center gap-12 lg:grid-cols-12">
-          {/* Left Column */}
           <div className="lg:col-span-6">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-red-100 bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#A80D0D] shadow-xs">
               <Sparkles className="h-3.5 w-3.5" />
@@ -105,7 +182,6 @@ export default function Courses() {
               knowledge, strengthen your skills, and achieve your learning goals.
             </p>
 
-            {/* Search Input Box */}
             <form
               onSubmit={handleSearch}
               className="mt-7 flex max-w-lg items-center rounded-2xl border border-gray-200 bg-white p-1.5 shadow-sm focus-within:border-[#A80D0D] focus-within:ring-2 focus-within:ring-red-100"
@@ -114,7 +190,7 @@ export default function Courses() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="What do you want to learn?"
                 className="w-full bg-transparent px-3 py-2 text-sm text-gray-800 placeholder-gray-400 outline-none"
               />
@@ -126,7 +202,6 @@ export default function Courses() {
               </button>
             </form>
 
-            {/* Mini Checkmarks */}
             <div className="mt-5 flex flex-wrap items-center gap-5 text-xs font-medium text-gray-500">
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-gray-400" />
@@ -143,29 +218,28 @@ export default function Courses() {
             </div>
           </div>
 
-          {/* Right Column: Featured Course Card */}
+          {/* Right Column: Learning Image */}
           <div className="relative lg:col-span-6">
             <div className="relative mx-auto max-w-lg">
               <div className="relative h-[300px] overflow-hidden rounded-3xl bg-slate-900 shadow-xl sm:h-[330px]">
                 <img
                   src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80"
-                  alt="Fullstack Development"
+                  alt="A workspace for learning and development"
                   className="h-full w-full object-cover opacity-80"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
                 <div className="absolute bottom-6 left-6 right-6 text-white">
                   <div className="mb-2.5 flex flex-wrap items-center gap-2">
                     <span className="rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm">
-                      Featured course
-                    </span>
-                    <span className="rounded-md bg-white/15 px-2.5 py-1 text-[11px] text-gray-200 backdrop-blur-sm">
-                      Not rated yet
+                      Your learning journey
                     </span>
                   </div>
                   <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
-                    Fullstack Development
+                    Discover something new.
                   </h2>
-                  <p className="mt-1 text-xs text-gray-300">Chimezie</p>
+                  <p className="mt-1 text-xs text-gray-300">
+                    Find a course that moves you forward.
+                  </p>
                 </div>
               </div>
 
@@ -194,7 +268,7 @@ export default function Courses() {
             </div>
             <div>
               <p className="text-base font-extrabold text-gray-900">
-                {ALL_COURSES.length}
+                {isLoading ? '—' : totalCourses}
               </p>
               <p className="text-xs text-gray-500">Published courses</p>
             </div>
@@ -206,7 +280,7 @@ export default function Courses() {
             </div>
             <div>
               <p className="text-base font-extrabold text-gray-900">
-                {courseCategories.length}
+                {isLoading ? '—' : courseCategories.length}
               </p>
               <p className="text-xs text-gray-500">Course categories</p>
             </div>
@@ -218,7 +292,7 @@ export default function Courses() {
             </div>
             <div>
               <p className="text-base font-extrabold text-gray-900">
-                {filteredCourses.length}
+                {isLoading ? '—' : filteredCourses.length}
               </p>
               <p className="text-xs text-gray-500">Matching courses</p>
             </div>
@@ -250,14 +324,31 @@ export default function Courses() {
           </p>
 
           <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('All')}
+              className={`flex flex-col items-start rounded-2xl border p-5 text-left transition-all ${
+                selectedCategory === 'All'
+                  ? 'border-[#A80D0D] bg-red-50/40 shadow-sm'
+                  : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-xs'
+              }`}
+            >
+              <BookOpen className="h-5 w-5 text-[#A80D0D]" />
+              <p className="mt-4 text-sm font-bold text-gray-900">All courses</p>
+              <span className="mt-1 text-xs text-gray-500">
+                Explore everything
+              </span>
+            </button>
+
             {courseCategories.map((category) => {
-              const isSelected = selectedCategory === category;
+              const isSelected = selectedCategory === category.slug;
+
               return (
                 <button
-                  key={category}
+                  key={category.id}
                   type="button"
                   onClick={() =>
-                    setSelectedCategory(isSelected ? 'All' : category)
+                    setSelectedCategory(isSelected ? 'All' : category.slug)
                   }
                   className={`flex flex-col items-start rounded-2xl border p-5 text-left transition-all ${
                     isSelected
@@ -265,12 +356,12 @@ export default function Courses() {
                       : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-xs'
                   }`}
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-[#A80D0D]">
-                    <BookOpen className="h-4 w-4" />
-                  </div>
+                  <BookOpen className="h-5 w-5 text-[#A80D0D]" />
+
                   <p className="mt-4 text-sm font-bold leading-snug text-gray-900">
-                    {category}
+                    {category.name}
                   </p>
+
                   <span className="mt-1 text-xs text-gray-500">
                     {isSelected ? 'Filtered (click to clear)' : 'Explore courses'}
                   </span>
@@ -288,7 +379,7 @@ export default function Courses() {
             <div className="lg:col-span-6">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium text-blue-100 ring-1 ring-white/15">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Featured learning opportunity</span>
+                <span>Learning opportunities</span>
               </div>
 
               <h2 className="mt-5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-[34px] lg:leading-tight">
@@ -301,21 +392,20 @@ export default function Courses() {
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3.5">
-                <Link
-                  to="/courses/fullstack-development"
+                <button
+                  type="button"
+                  onClick={scrollToCatalogue}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#A80D0D] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A] sm:text-sm"
                 >
-                  <span>View featured course</span>
+                  <span>Explore courses</span>
                   <ArrowRight className="h-4 w-4" />
-                </Link>
+                </button>
 
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedCategory('All');
-                    setSearchQuery('');
-                    const el = document.getElementById('course-catalogue');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    resetFilters();
+                    scrollToCatalogue();
                   }}
                   className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:text-sm"
                 >
@@ -330,20 +420,20 @@ export default function Courses() {
                 <div className="overflow-hidden rounded-xl bg-slate-900">
                   <img
                     src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80"
-                    alt="Fullstack Development"
+                    alt="Learners developing new skills"
                     className="h-52 w-full object-cover sm:h-56"
                   />
                 </div>
 
                 <div className="mt-3.5 px-1">
                   <p className="text-[11px] font-medium text-blue-200">
-                    Fullstack Development
+                    Your next step starts here
                   </p>
                   <h3 className="mt-0.5 text-sm font-bold text-white sm:text-base">
-                    Fullstack Development
+                    Find a course that fits your goals
                   </h3>
-                  <p className="mt-1 text-sm font-extrabold text-white">
-                    ₦75,000
+                  <p className="mt-1 text-sm text-blue-100">
+                    Explore the SAGE course catalogue.
                   </p>
                 </div>
               </div>
@@ -358,7 +448,6 @@ export default function Courses() {
         className="w-full bg-white px-6 pb-20 pt-2 sm:px-8 lg:px-16 lg:pb-24"
       >
         <div className="mx-auto max-w-[1440px]">
-          {/* Section Heading + Count & View Mode Toggle */}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-[#A80D0D]">
@@ -380,7 +469,7 @@ export default function Courses() {
                 </strong>{' '}
                 of{' '}
                 <strong className="font-bold text-gray-800">
-                  {ALL_COURSES.length}
+                  {courses.length}
                 </strong>
               </span>
 
@@ -389,6 +478,7 @@ export default function Courses() {
                   type="button"
                   onClick={() => setViewMode('grid')}
                   aria-label="Grid view"
+                  aria-pressed={viewMode === 'grid'}
                   className={`rounded-lg p-1.5 transition-colors ${
                     viewMode === 'grid'
                       ? 'bg-[#132247] text-white shadow-2xs'
@@ -397,10 +487,12 @@ export default function Courses() {
                 >
                   <LayoutGrid className="h-4 w-4" />
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setViewMode('list')}
                   aria-label="List view"
+                  aria-pressed={viewMode === 'list'}
                   className={`rounded-lg p-1.5 transition-colors ${
                     viewMode === 'list'
                       ? 'bg-[#132247] text-white shadow-2xs'
@@ -413,27 +505,71 @@ export default function Courses() {
             </div>
           </div>
 
-          {/* Empty State if No Courses Match Filter/Search */}
-          {filteredCourses.length === 0 ? (
-            <div className="mt-10 rounded-2xl border border-dashed border-gray-300 bg-gray-50/60 px-6 py-14 text-center">
+          {/* Loading State */}
+          {isLoading && (
+            <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="animate-pulse overflow-hidden rounded-2xl border border-gray-200"
+                >
+                  <div className="h-44 bg-gray-100" />
+                  <div className="space-y-3 p-4">
+                    <div className="h-3 w-1/3 rounded bg-gray-100" />
+                    <div className="h-5 w-4/5 rounded bg-gray-100" />
+                    <div className="h-3 w-1/2 rounded bg-gray-100" />
+                    <div className="h-8 rounded bg-gray-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* API Error State */}
+          {!isLoading && loadError && (
+            <div className="mt-10 rounded-2xl border border-red-100 bg-red-50/50 px-6 py-14 text-center">
               <p className="text-base font-bold text-gray-800">
-                No matching courses found
+                We couldn't load the courses
               </p>
-              <p className="mt-1 text-sm text-gray-500">
-                Try clearing your search term or selecting another category.
-              </p>
+              <p className="mt-2 text-sm text-gray-600">{loadError}</p>
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('All');
-                }}
-                className="mt-5 rounded-lg bg-[#A80D0D] px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A]"
+                onClick={() => setRetryCount((count) => count + 1)}
+                className="mt-5 rounded-lg bg-[#A80D0D] px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A]"
               >
-                Reset filters
+                Try again
               </button>
             </div>
-          ) : (
+          )}
+
+          {/* Empty State */}
+          {!isLoading && !loadError && filteredCourses.length === 0 && (
+            <div className="mt-10 rounded-2xl border border-dashed border-gray-300 bg-gray-50/60 px-6 py-14 text-center">
+              <p className="text-base font-bold text-gray-800">
+                {courses.length === 0
+                  ? 'No published courses available yet'
+                  : 'No matching courses found'}
+              </p>
+              <p className="mt-1 text-sm text-gray-500">
+                {courses.length === 0
+                  ? 'Please check back later for new courses.'
+                  : 'Try clearing your search term or selecting another category.'}
+              </p>
+
+              {courses.length > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="mt-5 rounded-lg bg-[#A80D0D] px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A]"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Course Cards */}
+          {!isLoading && !loadError && filteredCourses.length > 0 && (
             <div
               className={
                 viewMode === 'grid'
@@ -442,7 +578,16 @@ export default function Courses() {
               }
             >
               {filteredCourses.map((course) => {
-                const inCart = isInCart(course.id);
+                const price = Number(course.price || 0);
+                const discountPrice =
+                  course.discountPrice !== null &&
+                  course.discountPrice !== undefined
+                    ? Number(course.discountPrice)
+                    : null;
+
+                const isFree = price === 0;
+                const displayedPrice =
+                  discountPrice !== null ? discountPrice : price;
 
                 return (
                   <article
@@ -454,99 +599,92 @@ export default function Courses() {
                     }`}
                   >
                     {/* Thumbnail */}
-                    <div
-                      className={`relative shrink-0 overflow-hidden bg-slate-900 ${
+                    <Link
+                      to={`/courses/${course.slug || course.id}`}
+                      aria-label={`View ${course.title}`}
+                      className={`relative block shrink-0 overflow-hidden bg-gradient-to-br from-[#FDF0F0] to-[#E9EEF9] ${
                         viewMode === 'list'
                           ? 'h-44 w-full sm:h-36 sm:w-60'
                           : 'h-44 w-full'
                       }`}
                     >
-                      <img
-                        src={course.image}
-                        alt={course.title}
-                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                      />
-                    </div>
+                      <div className="flex h-full w-full items-center justify-center">
+                        <BookOpen className="h-12 w-12 text-[#A80D0D]/50" />
+                      </div>
+
+                      <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#A80D0D]">
+                        {isFree ? 'Free course' : 'Paid course'}
+                      </span>
+                    </Link>
 
                     {/* Card Body */}
                     <div className="flex flex-1 flex-col justify-between p-4">
                       <div>
-                        {/* Category & Difficulty Level */}
-                        <div className="flex items-center gap-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="font-semibold text-[#A80D0D]">
-                            {course.category}
+                            {course.category?.name || 'Uncategorised'}
                           </span>
+
                           {course.level && (
                             <span className="text-[11px] font-medium text-gray-400">
-                              {course.level}
+                              {formatLevel(course.level)}
                             </span>
                           )}
                         </div>
 
-                        {/* Title */}
-                        <h3 className="mt-2 line-clamp-1 text-base font-bold text-gray-900">
+                        <Link
+                          to={`/courses/${course.slug || course.id}`}
+                          className="mt-2 block text-base font-bold text-gray-900 transition-colors hover:text-[#A80D0D]"
+                        >
                           {course.title}
-                        </h3>
+                        </Link>
 
-                        {/* Instructor */}
                         <p className="mt-1.5 text-xs text-gray-500">
-                          By {course.instructor}
+                          By {course.instructor?.displayName || 'Instructor'}
                         </p>
 
-                        {/* Rating + Duration */}
-                        <div className="mt-2.5 flex items-center gap-3 text-xs text-gray-400">
-                          {course.rating ? (
-                            <span className="inline-flex items-center gap-1 font-medium text-amber-500">
-                              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                              <span>
-                                {course.rating} ({course.reviewCount || 1})
-                              </span>
-                            </span>
-                          ) : (
-                            <span>Not rated yet</span>
-                          )}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-gray-400">
+                          <span>Not rated yet</span>
 
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" />
-                            <span>{course.duration || '12 Weeks'}</span>
+                            <span>
+                              {formatDuration(course.durationMinutes)}
+                            </span>
                           </span>
                         </div>
                       </div>
 
-                      {/* Price & Action CTA */}
-                      <div className="mt-5 flex items-center justify-between pt-1">
-                        <span
-                          className={`text-sm font-extrabold ${
-                            course.isFree ? 'text-emerald-600' : 'text-gray-900'
-                          }`}
-                        >
-                          {course.isFree ? 'Free' : formatNaira(course.price)}
-                        </span>
+                      {/* Price & Course Details CTA */}
+                      <div className="mt-5 flex items-center justify-between gap-3 pt-1">
+                        <div>
+                          {discountPrice !== null && discountPrice < price && (
+                            <p className="text-xs text-gray-400 line-through">
+                              {formatPrice(price, course.currency)}
+                            </p>
+                          )}
 
-                        {course.isFree ? (
-                          <Link
-                            to="/login"
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#A80D0D] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A]"
+                          <span
+                            className={`text-sm font-extrabold ${
+                              isFree ? 'text-emerald-600' : 'text-gray-900'
+                            }`}
                           >
-                            <span>Enroll for free</span>
-                          </Link>
-                        ) : inCart ? (
-                          <button
-                            type="button"
-                            onClick={() => navigate('/cart')}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-bold text-gray-900 transition-colors hover:bg-gray-50"
-                          >
-                            <span>View cart</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => addToCart(course)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-xs font-bold text-gray-900 transition-colors hover:border-[#A80D0D] hover:text-[#A80D0D]"
-                          >
-                            <span>Add to cart</span>
-                          </button>
-                        )}
+                            {isFree
+                              ? 'Free'
+                              : formatPrice(
+                                  displayedPrice,
+                                  course.currency
+                                )}
+                          </span>
+                        </div>
+
+                        <Link
+                          to={`/courses/${course.slug || course.id}`}
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#A80D0D] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#8A0A0A]"
+                        >
+                          <span>View course</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
                       </div>
                     </div>
                   </article>
@@ -560,17 +698,18 @@ export default function Courses() {
       {/* 7. Why Learn With SAGE Section */}
       <section className="w-full border-t border-gray-100 bg-white px-6 py-16 sm:px-8 lg:px-16 lg:py-20">
         <div className="mx-auto grid max-w-[1440px] grid-cols-1 items-start gap-12 lg:grid-cols-12">
-          {/* Left Column */}
           <div className="lg:col-span-5">
             <p className="text-[11px] font-bold uppercase tracking-widest text-[#A80D0D]">
               WHY LEARN WITH SAGE?
             </p>
+
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl lg:leading-[1.15]">
               More than courses.{' '}
               <span className="text-[#A80D0D]">
                 A complete learning experience.
               </span>
             </h2>
+
             <p className="mt-4 max-w-md text-sm leading-relaxed text-gray-500">
               Discover courses, build your knowledge, and work towards your
               learning goals with SAGE.
@@ -585,7 +724,6 @@ export default function Courses() {
             </Link>
           </div>
 
-          {/* Right Column: 2x2 Feature Cards */}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:col-span-7">
             <div className="rounded-2xl border border-gray-200 bg-white p-6">
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-[#A80D0D]">
@@ -595,8 +733,8 @@ export default function Courses() {
                 Practical Learning
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-gray-500">
-                Learn through structured courses designed around useful knowledge
-                and real-world application.
+                Learn through structured courses designed around useful
+                knowledge and real-world application.
               </p>
             </div>
 
@@ -641,22 +779,23 @@ export default function Courses() {
         </div>
       </section>
 
-      {/* 8. Your Learning Journey (3 Steps) */}
+      {/* 8. Your Learning Journey */}
       <section className="w-full border-t border-gray-100 bg-white px-6 py-16 sm:px-8 lg:px-16 lg:py-20">
         <div className="mx-auto max-w-[1440px] text-center">
           <p className="text-[11px] font-bold uppercase tracking-widest text-[#A80D0D]">
             YOUR LEARNING JOURNEY
           </p>
+
           <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
             Learn at your own pace
           </h2>
+
           <p className="mt-2 text-sm text-gray-500">
             Discover a course, develop your knowledge, and move forward with
             confidence.
           </p>
 
           <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-3">
-            {/* Step 01 */}
             <div className="flex flex-col items-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-[#A80D0D]">
                 <Search className="h-4 w-4" />
@@ -673,7 +812,6 @@ export default function Courses() {
               </p>
             </div>
 
-            {/* Step 02 */}
             <div className="flex flex-col items-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-[#A80D0D]">
                 <PlayCircle className="h-4 w-4" />
@@ -687,7 +825,6 @@ export default function Courses() {
               </p>
             </div>
 
-            {/* Step 03 */}
             <div className="flex flex-col items-center">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-[#A80D0D]">
                 <Award className="h-4 w-4" />
@@ -709,7 +846,6 @@ export default function Courses() {
       {/* 9. Bottom CTA & Teach With SAGE Banners */}
       <section className="w-full bg-white px-6 pb-20 pt-2 sm:px-8 lg:px-16 lg:pb-24">
         <div className="mx-auto max-w-[1440px] space-y-6">
-          {/* Crimson CTA Banner */}
           <div className="rounded-3xl bg-[#A80D0D] px-6 py-12 text-center text-white shadow-lg sm:px-10 lg:py-14">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white">
               <GraduationCap className="h-5 w-5" />
@@ -736,10 +872,8 @@ export default function Courses() {
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedCategory('All');
-                  setSearchQuery('');
-                  const el = document.getElementById('course-catalogue');
-                  if (el) el.scrollIntoView({ behavior: 'smooth' });
+                  resetFilters();
+                  scrollToCatalogue();
                 }}
                 className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 sm:text-sm"
               >
@@ -749,7 +883,6 @@ export default function Courses() {
             </div>
           </div>
 
-          {/* Royal Blue Instructor Banner */}
           <div className="flex flex-col justify-between gap-6 rounded-3xl bg-[#1E3A8A] px-7 py-9 text-white shadow-lg sm:px-10 lg:flex-row lg:items-center lg:py-11">
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-[11px] font-medium text-blue-100 ring-1 ring-white/15">
@@ -792,7 +925,7 @@ export default function Courses() {
         </div>
       </section>
 
-      {/* Floating "Ask SAGE" Chat Button */}
+      {/* Floating Ask SAGE Chat Button */}
       <button
         type="button"
         className="fixed bottom-6 right-6 z-50 inline-flex items-center gap-2 rounded-full bg-[#A80D0D] px-5 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-105 hover:bg-[#8A0A0A]"

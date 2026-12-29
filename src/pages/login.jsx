@@ -21,8 +21,19 @@ export default function Login() {
     setIsSubmitting(true);
 
     try {
-      await login(email, password);
-      navigate('/dashboard', { replace: true });
+      const loggedInUser = await login(email, password);
+const roles = loggedInUser.roles || [];
+
+if (roles.includes('LEARNER')) {
+  navigate('/dashboard', { replace: true });
+} else if (roles.includes('INSTRUCTOR')) {
+  navigate('/instructor-dashboard', { replace: true });
+} else if (roles.includes('ADMIN')) {
+  navigate('/admin-dashboard', { replace: true });
+} else {
+  navigate('/', { replace: true });
+}
+    
     } catch (err) {
       // The authentication context already stores the error.
       console.error('Login failed:', err);

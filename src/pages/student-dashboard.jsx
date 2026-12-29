@@ -649,6 +649,34 @@ export default function StudentDashboard({
     }
   };
 
+  // Save the learner's currently selected lesson.
+  const handleSelectLesson = async (targetCourseId, lessonId) => {
+    try {
+      await apiRequest(`/api/v1/courses/${targetCourseId}/resume`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ lessonId }),
+      });
+
+      setEnrollments((previous) =>
+        previous.map((enrollment) =>
+          matchesCourse(enrollment, targetCourseId)
+            ? { ...enrollment, resumeLessonId: lessonId }
+            : enrollment
+        )
+      );
+
+      setPlayerError("");
+    } catch (error) {
+      console.error("Could not save the resume lesson:", error);
+      setPlayerError(
+        error.message || "Could not save your current lesson."
+      );
+    }
+  };
+
   const handleBack = () => {
     setPlayerError("");
     setActiveTab("my-courses");
@@ -914,6 +942,7 @@ export default function StudentDashboard({
                   onBack={handleBack}
                   onToggleLessonComplete={handleToggleLessonComplete}
                   onSaveLessonNote={handleSaveLessonNote}
+                  onSelectLesson={handleSelectLesson}
                 />
               )}
 

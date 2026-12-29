@@ -30,6 +30,10 @@ function getCourseId(course) {
   return course?.id ?? course?.courseId;
 }
 
+function getCourseKeys(course) {
+  return [course?.id, course?.courseId, course?.slug].filter(Boolean);
+}
+
 function getCoursePrice(course) {
   if (!course || course.isFree) return 0;
   if (typeof course.numericPrice === "number" && !Number.isNaN(course.numericPrice)) {
@@ -72,7 +76,16 @@ export function CourseLibraryTab({
   const [addedCartIds, setAddedCartIds] = useState([]);
 
   const activeWishlist = onToggleWishlist ? wishlistIds : localWishlist;
-  const enrolledSet = useMemo(() => new Set(enrolledCourseIds), [enrolledCourseIds]);
+
+  const enrolledSet = useMemo(
+    () => new Set(enrolledCourseIds.filter(Boolean)),
+    [enrolledCourseIds]
+  );
+
+  const wishlistSet = useMemo(
+    () => new Set(activeWishlist.filter(Boolean)),
+    [activeWishlist]
+  );
 
   const categories = useMemo(() => {
     const set = new Set(courses.map((c) => c.category).filter(Boolean));
@@ -128,7 +141,7 @@ export function CourseLibraryTab({
   }, [courses, search, category, level, priceFilter, sortBy]);
 
   const handleContinueLearning = (course) => {
-    const id = getCourseId(course);
+    const id = getCourseId(course) ?? course?.slug;
     if (typeof onContinueCourse === "function") {
       onContinueCourse(course);
       return;
@@ -143,19 +156,21 @@ export function CourseLibraryTab({
   };
 
   const handleEnroll = (course) => {
-  if (!isFinancialAnalystCourse(course)) {
-    navigate(`/courses/${getCourseId(course)}`);
-    return;
-  }
-  if (onEnrollCourse) {
-    onEnrollCourse(course);
-  } else {
-    cart?.enrollCourse?.(course);
-  }
-};
+    if (typeof onEnrollCourse === "function") {
+      onEnrollCourse(course);
+      return;
+    }
+
+    const target = course?.slug || getCourseId(course);
+    if (target) {
+      navigate(`/courses/${target}`);
+    }
+  };
 
   const handleAddToCart = (course) => {
-    const id = getCourseId(course);
+    const id = getCourseId(course) ?? course?.slug;
+    if (!id) return;
+
     cart?.addToCart?.(course);
     setAddedCartIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setTimeout(() => {
@@ -164,11 +179,13 @@ export function CourseLibraryTab({
   };
 
   const handleWishlistClick = (course) => {
-    const id = getCourseId(course);
-    if (onToggleWishlist) {
+    const id = getCourseId(course) ?? course?.slug;
+    if (typeof onToggleWishlist === "function") {
       onToggleWishlist(course);
       return;
     }
+    if (!id) return;
+
     setLocalWishlist((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
@@ -271,15 +288,17 @@ export function CourseLibraryTab({
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {filteredCourses.map((course) => {
-          const id = getCourseId(course);
-          const isFinancial = isFinancialAnalystCourse(course);
-          const isEnrolled =
-            isFinancial && (enrolledSet.has(id) || Boolean(cart?.isEnrolled?.(id)));
-          const isWishlisted = activeWishlist.includes(id);
-          const isInCart = cart?.isInCart?.(id) || addedCartIds.includes(id);
+        {filteredCourses.map((course, index) => {
+          const keys = getCourseKeys(course);
+          const id = getCourseId(course) ?? course?.slug ?? `course-${index}`;
+          const courseRouteId = course?.slug || getCourseId(course);
+          const isEnrolled = keys.some((key) => enrolledSet.has(key));
+          const isWishlisted = keys.some((key) => wishlistSet.has(key));
+          const isInCart =
+            keys.some((key) => cart?.isInCart?.(key)) ||
+            addedCartIds.includes(id);
           const price = getCoursePrice(course);
-          const isFree = Boolean(course.isFree) || price === 0 || isFinancial;
+          const isFree = Boolean(course.isFree) || price === 0;
           const lessonsCount =
             course.lessonsCount ??
             (Array.isArray(course.modules)
@@ -335,12 +354,12 @@ export function CourseLibraryTab({
 
                 <div className="p-5">
                   <button
-  type="button"
-  onClick={() => navigate(`/courses/${id}`)}
-  className="line-clamp-1 cursor-pointer text-left text-base font-bold text-slate-900 transition hover:text-[#15398d]"
->
-  {course.title}
-</button>
+                    type="button"
+                    onClick={() => courseRouteId && navigate(`/courses/${courseRouteId}`)}
+                    className="line-clamp-1 cursor-pointer text-left text-base font-bold text-slate-900 transition hover:text-[#15398d]"
+                  >
+                    {course.title}
+                  </button>
 
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-500">
                     {course.description ||
@@ -410,38 +429,39 @@ export function CourseLibraryTab({
                   <>
                     <button
                       type="button"
-                      onClick={() => navigate(`/courses/${id}`)}
+                      onClick={() => courseRouteId && navigate(`/courses/${courseRouteId}`)}
                       className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#c8232c] py-2.5 text-xs font-semibold text-white transition hover:bg-[#b01d25]"
                     >
                       <PlayCircle className="h-4 w-4" />
                       <span>View Course</span>
                     </button>
-                    {isFinancial && (
+
+                    {isFree ? (
                       <button
                         type="button"
-                        aria-label={`Enroll in ${course.title}`}
                         onClick={() => handleEnroll(course)}
                         className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#15398d] bg-white px-3 text-xs font-semibold text-[#15398d] transition hover:bg-blue-50"
                       >
                         Enroll
                       </button>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Add ${course.title} to cart`}
+                        onClick={() => handleAddToCart(course)}
+                        className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition ${
+                          isInCart
+                            ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                            : "border-red-200 bg-white text-[#c8232c] hover:bg-red-50"
+                        }`}
+                      >
+                        {isInCart ? (
+                          <Check className="h-4 w-4" />
+                        ) : (
+                          <ShoppingCart className="h-4 w-4" />
+                        )}
+                      </button>
                     )}
-                    <button
-                      type="button"
-                      aria-label={`Add ${course.title} to cart`}
-                      onClick={() => handleAddToCart(course)}
-                      className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition ${
-                        isInCart
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-700"
-                          : "border-red-200 bg-white text-[#c8232c] hover:bg-red-50"
-                      }`}
-                    >
-                      {isInCart ? (
-                        <Check className="h-4 w-4" />
-                      ) : (
-                        <ShoppingCart className="h-4 w-4" />
-                      )}
-                    </button>
                   </>
                 )}
 

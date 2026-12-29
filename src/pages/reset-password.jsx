@@ -38,12 +38,12 @@ export default function ResetPassword() {
     setLoading(true);
 
     try {
-      apiRequest('/api/v1/auth/password-reset/complete', {
-        method: 'POST',
-        body: JSON.stringify({ token, password }),
-      });
+     await apiRequest('/api/v1/auth/password-reset/complete', {
+  method: 'POST',
+  body: JSON.stringify({ token, password }),
+});
 
-      setSuccess(true);
+setSuccess(true);
     } catch (err) {
       setError(
         err.message || 'Unable to reset your password. Please try again.',

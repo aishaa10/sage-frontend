@@ -119,27 +119,44 @@ export function AuthProvider({ children }) {
   };
 
   // Sign up
-const signup = async (fullName, email, password) => {
-  setError('');
+  const signup = async (fullName, email, password) => {
+    setError('');
 
-  try {
-    const response = await apiRequest('/api/v1/auth/signup', {
-      method: 'POST',
-      body: JSON.stringify({
-        email,
-        password,
-        displayName: fullName,
-      }),
-    });
+    try {
+      const response = await apiRequest('/api/v1/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          password,
+          displayName: fullName,
+        }),
+      });
 
-    return response;
-  } catch (err) {
-    setError(err.message);
-    throw err;
-  }
-};
+      return response;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  };
 
-// Update the student's profile
+  // Resend email verification link
+  const resendVerificationEmail = async (email) => {
+    setError('');
+
+    try {
+      return await apiRequest('/api/v1/auth/verification/resend', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+        }),
+      });
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  };
+
+  // Update the student's profile
   const updateProfile = async (profileData) => {
     setError('');
 
@@ -168,10 +185,35 @@ const signup = async (fullName, email, password) => {
     }
   };
 
+  // Change password
+  const changePassword = async (currentPassword, newPassword) => {
+    setError('');
+
+    try {
+      const token = sessionStorage.getItem('sage_access_token');
+
+      if (!token) {
+        throw new Error('You are not logged in. Please sign in again.');
+      }
+
+      return await apiRequest('/api/v1/auth/password/change', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  };
+
   // Log out
   const logout = async () => {
     try {
-      const token = accessToken;
+      const token =
+        accessToken || sessionStorage.getItem('sage_access_token');
 
       if (token) {
         await apiRequest('/api/v1/auth/logout', {
@@ -201,7 +243,9 @@ const signup = async (fullName, email, password) => {
         error,
         login,
         signup,
+        resendVerificationEmail,
         updateProfile,
+        changePassword,
         logout,
       }}
     >

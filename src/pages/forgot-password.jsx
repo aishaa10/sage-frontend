@@ -22,12 +22,12 @@ export default function ForgotPassword() {
     setError('');
 
     try {
-     apiRequest('/api/v1/auth/password-reset/request', {
-        method: 'POST',
-        body: JSON.stringify({ email }),
-      });
+  await apiRequest('/api/v1/auth/password-reset/request', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+  });
 
-      setSubmitted(true);
+  setSubmitted(true);
     } catch (err) {
       setError(err.message || 'Unable to process your request. Please try again.');
     } finally {

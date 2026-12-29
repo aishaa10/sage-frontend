@@ -14,11 +14,17 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { useCart } from '../context/use-cart';
+import { useAuth } from '../context/use-auth';
+import { apiRequest } from '../services/api';
 
 export default function Cart() {
   const navigate = useNavigate();
   const { cartItems, removeFromCart, coursePriceTotal } = useCart();
   const [coupon, setCoupon] = useState('');
+  const { isAuthenticated, accessToken } = useAuth();
+
+const [checkingOutId, setCheckingOutId] = useState(null);
+const [checkoutError, setCheckoutError] = useState('');
 
   const toNumber = (value) => {
     if (typeof value === 'number') return Number.isNaN(value) ? 0 : value;
@@ -34,6 +40,59 @@ export default function Cart() {
   const finalTotal = Math.max(0, safeSubtotal - savings);
 
   const formatNaira = (amount) => `₦${toNumber(amount).toLocaleString('en-NG')}`;
+  const handleCheckout = async (course) => {
+  if (!isAuthenticated || !accessToken) {
+    navigate('/login', {
+      state: { from: '/cart' },
+    });
+    return;
+  }
+
+  try {
+    setCheckingOutId(course.id);
+    setCheckoutError('');
+
+    const response = await apiRequest(
+      `/api/v1/courses/${course.id}/checkout`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'idempotency-key': crypto.randomUUID(),
+        },
+      }
+    );
+
+    const checkoutUrl = response.payment?.checkoutUrl;
+
+    if (!checkoutUrl) {
+      throw new Error('The payment provider did not return a checkout link.');
+    }
+
+    window.location.assign(checkoutUrl);
+  } catch (error) {
+    if (error.status === 503 || error.code === 'PAYMENT_UNAVAILABLE') {
+      setCheckoutError(
+        'Online payments are not configured yet. Please try again later.'
+      );
+    } else if (error.code === 'ALREADY_ENROLLED') {
+      setCheckoutError(
+        'You are already enrolled in this course. Check your dashboard.'
+      );
+    } else if (error.code === 'PAYMENT_EMAIL_INVALID') {
+      setCheckoutError(
+        'Your account email could not be accepted by the payment provider.'
+      );
+    } else {
+      setCheckoutError(
+        error.message || 'Unable to start checkout. Please try again.'
+      );
+    }
+
+    setCheckingOutId(null);
+  }
+};
+
   return (
     <main className="relative min-h-[calc(100vh-116px)] w-full bg-[#F8F9FA]">
       {/* Top Tinted Header Band */}
@@ -180,6 +239,17 @@ export default function Cart() {
                             <p className="mt-2.5 text-sm font-extrabold text-gray-900">
                               {displayPrice}
                             </p>
+                            {Number(item.numericPrice ?? item.price) > 0 && (
+  <button
+    type="button"
+    onClick={() => handleCheckout(item)}
+    disabled={checkingOutId !== null}
+    className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#A80D0D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#8A0A0A] disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    {checkingOutId === item.id ? 'Starting checkout...' : 'Checkout this course'}
+    <ArrowRight className="h-3.5 w-3.5" />
+  </button>
+)}
                           </div>
                         </div>
 
@@ -266,9 +336,17 @@ export default function Cart() {
 
                   <button
                     type="button"
-                    onClick={() => navigate('/login')}
+                    onClick={() => navigate('/login', { state: { from: '/cart' } })}
                     className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#A80D0D] py-3.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#8A0A0A] sm:text-sm"
                   >
+                    {checkoutError && (
+  <div
+    role="alert"
+    className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-xs text-red-700"
+  >
+    {checkoutError}
+  </div>
+)}
                     <span>Proceed to checkout</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>

@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { apiRequest } from "../services/api";
+import { ALL_COURSES } from "../data/courses";
 
 function formatDuration(minutes) {
   if (!minutes) return "Duration not specified";
@@ -97,7 +98,28 @@ export default function CourseInfoPage() {
           return;
         }
 
-        setCourse(result.course);
+        const originalCourse = ALL_COURSES.find(
+  (item) => item.id === result.course.slug
+);
+
+setCourse({
+  ...originalCourse,
+  ...result.course,
+
+  // Preserve original SAGE course information.
+  image: originalCourse?.image,
+  durationLabel:
+    originalCourse?.durationLabel || originalCourse?.duration,
+  objectives:
+    result.course.learningObjectives ||
+    originalCourse?.objectives ||
+    [],
+  prerequisites:
+    result.course.requirements ||
+    originalCourse?.prerequisites ||
+    [],
+  instructorDetails: originalCourse?.instructorDetails,
+});
 
         // Check whether the logged-in learner is already enrolled.
         const token = sessionStorage.getItem("sage_access_token");
@@ -174,7 +196,8 @@ export default function CourseInfoPage() {
     ? course.requirements
     : [];
 
-  const durationLabel = formatDuration(course?.durationMinutes);
+  const durationLabel =
+  course?.durationLabel || formatDuration(course?.durationMinutes);
 
   const instructorName =
     course?.instructor?.displayName || "Instructor not specified";
@@ -477,9 +500,17 @@ export default function CourseInfoPage() {
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-xl border border-white/10 bg-white text-slate-900 shadow-2xl">
               <div className="relative h-48 w-full bg-[#0f172a]">
-                <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#15398d] to-[#1e40a0] text-white">
-                  <BookOpen className="h-12 w-12 opacity-80" />
-                </div>
+               {course.image ? (
+  <img
+    src={course.image}
+    alt={course.title}
+    className="h-full w-full object-cover"
+  />
+) : (
+  <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#15398d] to-[#1e40a0] text-white">
+    <BookOpen className="h-12 w-12 opacity-80" />
+  </div>
+)}
 
                 <button
                   type="button"

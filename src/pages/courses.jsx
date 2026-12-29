@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { apiRequest } from '../services/api';
+import { ALL_COURSES } from '../data/courses';
 
 export default function Courses() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,7 +49,30 @@ export default function Courses() {
 
         if (!isMounted) return;
 
-        setCourses(courseData.courses || []);
+        const originalCoursesBySlug = new Map(
+  ALL_COURSES.map((course) => [course.id, course])
+);
+
+setCourses(
+  (courseData.courses || []).map((apiCourse) => {
+    const originalCourse = originalCoursesBySlug.get(apiCourse.slug);
+
+    return {
+      ...originalCourse,
+      ...apiCourse,
+
+      // Preserve original SAGE presentation information.
+      image: originalCourse?.image,
+      durationLabel:
+        originalCourse?.durationLabel || originalCourse?.duration,
+      objectives:
+        apiCourse.learningObjectives || originalCourse?.objectives || [],
+      prerequisites:
+        apiCourse.requirements || originalCourse?.prerequisites || [],
+      instructorDetails: originalCourse?.instructorDetails,
+    };
+  })
+);
         setTotalCourses(courseData.total ?? courseData.courses?.length ?? 0);
         setCourseCategories(categoryData.categories || []);
       } catch (error) {
@@ -608,9 +632,17 @@ export default function Courses() {
                           : 'h-44 w-full'
                       }`}
                     >
-                      <div className="flex h-full w-full items-center justify-center">
-                        <BookOpen className="h-12 w-12 text-[#A80D0D]/50" />
-                      </div>
+                      {course.image ? (
+  <img
+    src={course.image}
+    alt={course.title}
+    className="h-full w-full object-cover"
+  />
+) : (
+  <div className="flex h-full w-full items-center justify-center">
+    <BookOpen className="h-12 w-12 text-[#A80D0D]/50" />
+  </div>
+)}
 
                       <span className="absolute left-3 top-3 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#A80D0D]">
                         {isFree ? 'Free course' : 'Paid course'}
@@ -649,7 +681,7 @@ export default function Courses() {
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" />
                             <span>
-                              {formatDuration(course.durationMinutes)}
+                              {course.durationLabel || formatDuration(course.durationMinutes)}
                             </span>
                           </span>
                         </div>
